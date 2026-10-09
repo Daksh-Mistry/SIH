@@ -1,0 +1,8 @@
+{
+  "name": "Remix NID Fastener Master Dashboard",
+  "description": "Multi-role enterprise industrial parts catalog, AI semantic search, schema column mapping, item similarity deduplication, and master NID approval console.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
