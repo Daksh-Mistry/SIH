@@ -20,48 +20,40 @@ import {
   Layers,
   Keyboard,
   Building2,
-  Hash,
-  Tag,
-  Wrench,
-  Shield,
-  Layers3,
-  Package,
-  CircleDollarSign,
-  Cpu,
   FileCode,
-  FileCheck,
 } from 'lucide-react';
+
+export interface MappedAttr {
+  colId: string;
+  customLabel: string;
+}
 
 export interface IngestionMappingState {
   companyCode: string | null;
-  partNumber: string | null;
-  itemTitle: string[];
-  category: string | null;
-  thread: string | null;
-  material: string | null;
-  finish: string | null;
-  standard: string | null;
-  tensile: string | null;
-  headStyle: string | null;
-  lotQuantity: string | null;
-  unitCost: string | null;
-  additionalSpecs: string[];
+  information: MappedAttr[];
+  technicalAttributes: MappedAttr[];
+  inventoryInfo: MappedAttr[];
 }
 
 const INITIAL_MAPPINGS: IngestionMappingState = {
   companyCode: 'col_comp_code',
-  partNumber: 'col_item_sku',
-  itemTitle: ['col_item_title'],
-  category: 'col_category',
-  thread: 'col_thread',
-  material: 'col_material',
-  finish: 'col_finish',
-  standard: 'col_standard',
-  tensile: 'col_tensile',
-  headStyle: 'col_head_style',
-  lotQuantity: 'col_lot_qty',
-  unitCost: 'col_unit_cost',
-  additionalSpecs: [],
+  information: [
+    { colId: 'col_item_title', customLabel: 'Item Description Title' },
+    { colId: 'col_item_sku', customLabel: 'GeM Catalogue / OEM Part Number' },
+    { colId: 'col_category', customLabel: 'Fastener Primary Category' },
+  ],
+  technicalAttributes: [
+    { colId: 'col_thread', customLabel: 'Thread Specification & Pitch' },
+    { colId: 'col_material', customLabel: 'Alloy & Material Grade' },
+    { colId: 'col_finish', customLabel: 'Protective Coating & Finish' },
+    { colId: 'col_standard', customLabel: 'Regulatory Standard (IS/DIN/ISO/ASTM)' },
+    { colId: 'col_tensile', customLabel: 'Tensile & Proof Rating' },
+    { colId: 'col_head_style', customLabel: 'Head Style & Drive Type' },
+  ],
+  inventoryInfo: [
+    { colId: 'col_lot_qty', customLabel: 'Packaging Quantity per Box' },
+    { colId: 'col_unit_cost', customLabel: 'GeM Contract Unit Cost (INR ₹)' },
+  ],
 };
 
 export const AddItemsView: React.FC = () => {
@@ -85,7 +77,6 @@ export const AddItemsView: React.FC = () => {
   const [hideMapped, setHideMapped] = useState(false);
 
   // Modals & Feedback
-  const [exportModalOpen, setExportModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [activeMobileWorkspaceTab, setActiveMobileWorkspaceTab] = useState<'columns' | 'inspect' | 'form'>('columns');
 
@@ -94,9 +85,10 @@ export const AddItemsView: React.FC = () => {
     setHistory((prev) => [
       ...prev.slice(-19),
       {
-        ...mappings,
-        itemTitle: [...mappings.itemTitle],
-        additionalSpecs: [...mappings.additionalSpecs],
+        companyCode: mappings.companyCode,
+        information: mappings.information.map((m) => ({ ...m })),
+        technicalAttributes: mappings.technicalAttributes.map((m) => ({ ...m })),
+        inventoryInfo: mappings.inventoryInfo.map((m) => ({ ...m })),
       },
     ]);
   };
@@ -118,18 +110,9 @@ export const AddItemsView: React.FC = () => {
   const isColMapped = (id: string) => {
     return (
       mappings.companyCode === id ||
-      mappings.partNumber === id ||
-      mappings.itemTitle.includes(id) ||
-      mappings.category === id ||
-      mappings.thread === id ||
-      mappings.material === id ||
-      mappings.finish === id ||
-      mappings.standard === id ||
-      mappings.tensile === id ||
-      mappings.headStyle === id ||
-      mappings.lotQuantity === id ||
-      mappings.unitCost === id ||
-      mappings.additionalSpecs.includes(id)
+      mappings.information.some((m) => m.colId === id) ||
+      mappings.technicalAttributes.some((m) => m.colId === id) ||
+      mappings.inventoryInfo.some((m) => m.colId === id)
     );
   };
 
@@ -151,34 +134,25 @@ export const AddItemsView: React.FC = () => {
   const totalMappedColumns = useMemo(() => {
     const set = new Set<string>();
     if (mappings.companyCode) set.add(mappings.companyCode);
-    if (mappings.partNumber) set.add(mappings.partNumber);
-    mappings.itemTitle.forEach((id) => set.add(id));
-    if (mappings.category) set.add(mappings.category);
-    if (mappings.thread) set.add(mappings.thread);
-    if (mappings.material) set.add(mappings.material);
-    if (mappings.finish) set.add(mappings.finish);
-    if (mappings.standard) set.add(mappings.standard);
-    if (mappings.tensile) set.add(mappings.tensile);
-    if (mappings.headStyle) set.add(mappings.headStyle);
-    if (mappings.lotQuantity) set.add(mappings.lotQuantity);
-    if (mappings.unitCost) set.add(mappings.unitCost);
-    mappings.additionalSpecs.forEach((id) => set.add(id));
+    mappings.information.forEach((m) => set.add(m.colId));
+    mappings.technicalAttributes.forEach((m) => set.add(m.colId));
+    mappings.inventoryInfo.forEach((m) => set.add(m.colId));
     return set.size;
   }, [mappings]);
 
   const unmappedCount = columns.length - totalMappedColumns;
 
-  // Check required fields completion
-  const requiredMapped = (mappings.companyCode ? 1 : 0) + (mappings.itemTitle.length > 0 ? 1 : 0);
-  const totalRequired = 2; // Company Code and Item Title
+  // Check required fields completion (Company Code + Information + Technical Attributes)
+  const requiredMapped =
+    (mappings.companyCode ? 1 : 0) +
+    (mappings.information.length > 0 ? 1 : 0) +
+    (mappings.technicalAttributes.length > 0 ? 1 : 0);
+  const totalRequired = 3; // Company Code, Information, Technical Attributes
 
-  // Check type mismatch
+  // Check type mismatch (only Company Code is strictly a string code)
   const isTypeMismatched = (colId: string, fieldKey: string) => {
     const col = getColumnObj(colId);
     if (!col) return false;
-    if (fieldKey === 'lotQuantity' || fieldKey === 'unitCost') {
-      return col.dataType === 'string';
-    }
     if (fieldKey === 'companyCode') {
       return col.dataType === 'number';
     }
@@ -197,21 +171,21 @@ export const AddItemsView: React.FC = () => {
 
     pushHistory();
 
-    if (fieldKey === 'itemTitle' || fieldKey === 'additionalSpecs') {
-      const arr = mappings[fieldKey] as string[];
-      if (!arr.includes(draggedColId)) {
+    if (fieldKey === 'companyCode') {
+      setMappings((prev) => ({
+        ...prev,
+        companyCode: draggedColId,
+      }));
+      showToast(`Assigned '${getColumnName(draggedColId)}'.`);
+    } else {
+      const arr = mappings[fieldKey] as MappedAttr[];
+      if (!arr.some((m) => m.colId === draggedColId)) {
         setMappings((prev) => ({
           ...prev,
-          [fieldKey]: [...arr, draggedColId],
+          [fieldKey]: [...arr, { colId: draggedColId, customLabel: getColumnName(draggedColId) }],
         }));
         showToast(`Added '${getColumnName(draggedColId)}' to ${String(fieldKey)}.`);
       }
-    } else {
-      setMappings((prev) => ({
-        ...prev,
-        [fieldKey]: draggedColId,
-      }));
-      showToast(`Assigned '${getColumnName(draggedColId)}'.`);
     }
 
     setDraggedColId(null);
@@ -220,37 +194,51 @@ export const AddItemsView: React.FC = () => {
   // Direct Assign to specific field
   const handleAssignToField = (colId: string, fieldKey: keyof IngestionMappingState) => {
     pushHistory();
-    if (fieldKey === 'itemTitle' || fieldKey === 'additionalSpecs') {
-      const arr = mappings[fieldKey] as string[];
-      if (!arr.includes(colId)) {
+    if (fieldKey === 'companyCode') {
+      setMappings((prev) => ({
+        ...prev,
+        companyCode: colId,
+      }));
+      showToast(`Assigned '${getColumnName(colId)}'.`);
+    } else {
+      const arr = mappings[fieldKey] as MappedAttr[];
+      if (!arr.some((m) => m.colId === colId)) {
         setMappings((prev) => ({
           ...prev,
-          [fieldKey]: [...arr, colId],
+          [fieldKey]: [...arr, { colId, customLabel: getColumnName(colId) }],
         }));
         showToast(`Added '${getColumnName(colId)}'.`);
       }
-    } else {
-      setMappings((prev) => ({
-        ...prev,
-        [fieldKey]: colId,
-      }));
-      showToast(`Assigned '${getColumnName(colId)}'.`);
     }
+  };
+
+  // Rename custom label for Information / Technical / Inventory entries
+  const handleRenameLabel = (
+    fieldKey: 'information' | 'technicalAttributes' | 'inventoryInfo',
+    colId: string,
+    newLabel: string
+  ) => {
+    setMappings((prev) => ({
+      ...prev,
+      [fieldKey]: prev[fieldKey].map((m) =>
+        m.colId === colId ? { ...m, customLabel: newLabel } : m
+      ),
+    }));
   };
 
   // Remove field mapping
   const handleRemoveField = (fieldKey: keyof IngestionMappingState, colId?: string) => {
     pushHistory();
-    if (fieldKey === 'itemTitle' || fieldKey === 'additionalSpecs') {
-      const arr = mappings[fieldKey] as string[];
+    if (fieldKey === 'companyCode') {
       setMappings((prev) => ({
         ...prev,
-        [fieldKey]: colId ? arr.filter((id) => id !== colId) : [],
+        companyCode: null,
       }));
     } else {
+      const arr = mappings[fieldKey] as MappedAttr[];
       setMappings((prev) => ({
         ...prev,
-        [fieldKey]: null,
+        [fieldKey]: colId ? arr.filter((m) => m.colId !== colId) : [],
       }));
     }
   };
@@ -265,49 +253,22 @@ export const AddItemsView: React.FC = () => {
       handleAssignToField(col.id, 'companyCode');
     } else if (e.key === '2') {
       e.preventDefault();
-      handleAssignToField(col.id, 'partNumber');
+      handleAssignToField(col.id, 'information');
     } else if (e.key === '3') {
       e.preventDefault();
-      handleAssignToField(col.id, 'itemTitle');
+      handleAssignToField(col.id, 'technicalAttributes');
     } else if (e.key === '4') {
       e.preventDefault();
-      handleAssignToField(col.id, 'category');
-    } else if (e.key === '5') {
-      e.preventDefault();
-      handleAssignToField(col.id, 'thread');
-    } else if (e.key === '6') {
-      e.preventDefault();
-      handleAssignToField(col.id, 'material');
-    } else if (e.key === '7') {
-      e.preventDefault();
-      handleAssignToField(col.id, 'finish');
-    } else if (e.key === '8') {
-      e.preventDefault();
-      handleAssignToField(col.id, 'standard');
-    } else if (e.key === '9') {
-      e.preventDefault();
-      handleAssignToField(col.id, 'lotQuantity');
-    } else if (e.key === '0') {
-      e.preventDefault();
-      handleAssignToField(col.id, 'unitCost');
+      handleAssignToField(col.id, 'inventoryInfo');
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
       pushHistory();
       // Unmap from all fields
       setMappings((prev) => ({
         companyCode: prev.companyCode === col.id ? null : prev.companyCode,
-        partNumber: prev.partNumber === col.id ? null : prev.partNumber,
-        itemTitle: prev.itemTitle.filter((id) => id !== col.id),
-        category: prev.category === col.id ? null : prev.category,
-        thread: prev.thread === col.id ? null : prev.thread,
-        material: prev.material === col.id ? null : prev.material,
-        finish: prev.finish === col.id ? null : prev.finish,
-        standard: prev.standard === col.id ? null : prev.standard,
-        tensile: prev.tensile === col.id ? null : prev.tensile,
-        headStyle: prev.headStyle === col.id ? null : prev.headStyle,
-        lotQuantity: prev.lotQuantity === col.id ? null : prev.lotQuantity,
-        unitCost: prev.unitCost === col.id ? null : prev.unitCost,
-        additionalSpecs: prev.additionalSpecs.filter((id) => id !== col.id),
+        information: prev.information.filter((m) => m.colId !== col.id),
+        technicalAttributes: prev.technicalAttributes.filter((m) => m.colId !== col.id),
+        inventoryInfo: prev.inventoryInfo.filter((m) => m.colId !== col.id),
       }));
       showToast(`Removed '${col.displayName}' from mappings.`);
     }
@@ -327,102 +288,99 @@ export const AddItemsView: React.FC = () => {
     pushHistory();
     setMappings({
       companyCode: null,
-      partNumber: null,
-      itemTitle: [],
-      category: null,
-      thread: null,
-      material: null,
-      finish: null,
-      standard: null,
-      tensile: null,
-      headStyle: null,
-      lotQuantity: null,
-      unitCost: null,
-      additionalSpecs: [],
+      information: [],
+      technicalAttributes: [],
+      inventoryInfo: [],
     });
     showToast('Cleared all active column mappings.');
   };
 
-  // Auto-Map All 12 Item Details
+  // Auto-Map to 4-field schema
   const handleAutoMap = () => {
     pushHistory();
     const nextState: IngestionMappingState = {
       companyCode: null,
-      partNumber: null,
-      itemTitle: [],
-      category: null,
-      thread: null,
-      material: null,
-      finish: null,
-      standard: null,
-      tensile: null,
-      headStyle: null,
-      lotQuantity: null,
-      unitCost: null,
-      additionalSpecs: [],
+      information: [],
+      technicalAttributes: [],
+      inventoryInfo: [],
     };
 
     let mappedCount = 0;
 
     columns.forEach((col) => {
       const combined = `${col.id} ${col.name} ${col.displayName}`.toLowerCase();
+      const label = col.displayName;
 
       if (combined.includes('comp_code') || combined.includes('buyer_cpse')) {
         nextState.companyCode = col.id;
         mappedCount++;
-      } else if (combined.includes('part_no') || combined.includes('sku') || combined.includes('catalogue_part')) {
-        nextState.partNumber = col.id;
+      } else if (
+        combined.includes('lot_qty') ||
+        combined.includes('packaging_qty') ||
+        combined.includes('unit_cost') ||
+        combined.includes('cost_inr') ||
+        combined.includes('price') ||
+        combined.includes('location') ||
+        combined.includes('bin') ||
+        combined.includes('warehouse') ||
+        combined.includes('facility') ||
+        combined.includes('stock') ||
+        combined.includes('reorder') ||
+        combined.includes('moq')
+      ) {
+        nextState.inventoryInfo.push({ colId: col.id, customLabel: label });
         mappedCount++;
-      } else if (combined.includes('item_title') || combined.includes('description_title')) {
-        nextState.itemTitle.push(col.id);
-        mappedCount++;
-      } else if (combined.includes('classification') || combined.includes('category')) {
-        nextState.category = col.id;
-        mappedCount++;
-      } else if (combined.includes('thread')) {
-        nextState.thread = col.id;
-        mappedCount++;
-      } else if (combined.includes('material') || combined.includes('alloy')) {
-        nextState.material = col.id;
-        mappedCount++;
-      } else if (combined.includes('finish') || combined.includes('coating')) {
-        nextState.finish = col.id;
-        mappedCount++;
-      } else if (combined.includes('standard') || combined.includes('regulatory')) {
-        nextState.standard = col.id;
-        mappedCount++;
-      } else if (combined.includes('tensile') || combined.includes('yield')) {
-        nextState.tensile = col.id;
-        mappedCount++;
-      } else if (combined.includes('head_drive') || combined.includes('head_style')) {
-        nextState.headStyle = col.id;
-        mappedCount++;
-      } else if (combined.includes('lot_qty') || combined.includes('packaging_qty')) {
-        nextState.lotQuantity = col.id;
-        mappedCount++;
-      } else if (combined.includes('unit_cost') || combined.includes('cost_inr') || combined.includes('price')) {
-        nextState.unitCost = col.id;
+      } else if (
+        combined.includes('thread') ||
+        combined.includes('material') ||
+        combined.includes('alloy') ||
+        combined.includes('finish') ||
+        combined.includes('coating') ||
+        combined.includes('standard') ||
+        combined.includes('regulatory') ||
+        combined.includes('din') ||
+        combined.includes('iso') ||
+        combined.includes('astm') ||
+        combined.includes('tensile') ||
+        combined.includes('yield') ||
+        combined.includes('proof') ||
+        combined.includes('head_drive') ||
+        combined.includes('head_style') ||
+        combined.includes('grade') ||
+        combined.includes('class') ||
+        combined.includes('pitch') ||
+        combined.includes('geometry') ||
+        combined.includes('metallurgy') ||
+        combined.includes('surface')
+      ) {
+        nextState.technicalAttributes.push({ colId: col.id, customLabel: label });
         mappedCount++;
       } else {
-        nextState.additionalSpecs.push(col.id);
+        // Everything else (titles, SKUs, categories, unclassified) -> Information
+        nextState.information.push({ colId: col.id, customLabel: label });
         mappedCount++;
       }
     });
 
     setMappings(nextState);
-    showToast(`Auto-mapped all ${mappedCount} item details to schema targets!`);
+    showToast(`Auto-mapped all ${mappedCount} columns to 4-field schema!`);
   };
 
   const handleExport = () => {
     if (!mappings.companyCode) {
-      showToast('Please assign "Company Enterprise Code" column.');
+      showToast('Please assign "Company Code" column.');
       return;
     }
-    if (mappings.itemTitle.length === 0) {
-      showToast('Please map at least one column for Item Title / Description.');
+    if (mappings.information.length === 0) {
+      showToast('Please map at least one column for Information.');
       return;
     }
-    setExportModalOpen(true);
+    if (mappings.technicalAttributes.length === 0) {
+      showToast('Please map at least one column for Technical Attributes.');
+      return;
+    }
+    showToast('Exported successfully.');
+    setStep(1);
   };
 
   return (
@@ -456,10 +414,10 @@ export const AddItemsView: React.FC = () => {
               type="button"
               onClick={handleAutoMap}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg shadow-2xs transition-colors"
-              title="Fuzzy matches all source headers to complete fastener item schema"
+              title="Fuzzy matches all source headers to 4-field item schema"
             >
               <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-              <span>Auto-Map All Item Details</span>
+              <span>Auto-Map to 4 Fields</span>
             </button>
 
             <button
@@ -718,7 +676,7 @@ export const AddItemsView: React.FC = () => {
                 <div className="w-1 h-8 rounded-full bg-slate-300 group-hover:bg-blue-500 group-active:bg-blue-600 transition-colors" />
               </Separator>
 
-              {/* PANEL 3: Ingestion Form Schema with ALL ITEM DETAILS */}
+              {/* PANEL 3: Ingestion Form Schema with 4 fields */}
               <Panel id="form-panel" minSize="26%" defaultSize="42%" className="bg-white p-4 flex flex-col overflow-y-auto custom-scrollbar">
                 <CompleteItemSchemaContent
                   mappings={mappings}
@@ -727,6 +685,7 @@ export const AddItemsView: React.FC = () => {
                   setDragOverField={setDragOverField}
                   onDropOnField={handleDropOnField}
                   onRemoveField={handleRemoveField}
+                  onRenameLabel={handleRenameLabel}
                   onResetAll={handleResetAll}
                   onExport={handleExport}
                   isTypeMismatched={isTypeMismatched}
@@ -771,6 +730,7 @@ export const AddItemsView: React.FC = () => {
                 setDragOverField={setDragOverField}
                 onDropOnField={handleDropOnField}
                 onRemoveField={handleRemoveField}
+                onRenameLabel={handleRenameLabel}
                 onResetAll={handleResetAll}
                 onExport={handleExport}
                 isTypeMismatched={isTypeMismatched}
@@ -779,89 +739,6 @@ export const AddItemsView: React.FC = () => {
                 totalRequired={totalRequired}
               />
             )}
-          </div>
-        </div>
-      )}
-
-      {/* Export Schema Modal */}
-      {exportModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
-          <div className="w-full max-w-xl bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="p-5 border-b border-slate-200 bg-slate-50/60 flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-slate-900">
-                  Export Complete Item Ingestion Schema
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Normalized fastener master attributes linked to ERP dataset sources
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setExportModalOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-700"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-5 space-y-4">
-              <pre className="p-4 bg-slate-950 text-slate-200 rounded-lg text-[11px] font-mono overflow-x-auto max-h-64 custom-scrollbar scrollbar-dark">
-                {JSON.stringify(
-                  {
-                    datasetSource: selectedDatasetName,
-                    timestamp: new Date().toISOString(),
-                    fastenerItemSchemaMappings: {
-                      identification: {
-                        companyEnterpriseCode: mappings.companyCode ? getColumnName(mappings.companyCode) : null,
-                        cataloguePartNumberSku: mappings.partNumber ? getColumnName(mappings.partNumber) : null,
-                      },
-                      taxonomyAndNomenclature: {
-                        itemTitleDescription: mappings.itemTitle.map((id) => getColumnName(id)),
-                        fastenerCategory: mappings.category ? getColumnName(mappings.category) : null,
-                      },
-                      engineeringSpecifications: {
-                        threadPitch: mappings.thread ? getColumnName(mappings.thread) : null,
-                        materialAlloyGrade: mappings.material ? getColumnName(mappings.material) : null,
-                        protectiveFinishCoating: mappings.finish ? getColumnName(mappings.finish) : null,
-                        regulatoryStandardNorm: mappings.standard ? getColumnName(mappings.standard) : null,
-                        tensileYieldRating: mappings.tensile ? getColumnName(mappings.tensile) : null,
-                        headStyleDriveGeometry: mappings.headStyle ? getColumnName(mappings.headStyle) : null,
-                      },
-                      commercialsAndLogistics: {
-                        packagingLotQuantity: mappings.lotQuantity ? getColumnName(mappings.lotQuantity) : null,
-                        gemContractUnitCostINR: mappings.unitCost ? getColumnName(mappings.unitCost) : null,
-                      },
-                      additionalSpecs: mappings.additionalSpecs.map((id) => getColumnName(id)),
-                    },
-                    status: 'NORMALIZED_ERP_READY',
-                  },
-                  null,
-                  2
-                )}
-              </pre>
-            </div>
-
-            <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2 text-xs">
-              <button
-                type="button"
-                onClick={() => setExportModalOpen(false)}
-                className="px-4 py-2 font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50"
-              >
-                Close
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  showToast('Complete schema configuration downloaded successfully.');
-                  setExportModalOpen(false);
-                }}
-                className="px-4 py-2 font-semibold text-white bg-slate-900 rounded-md hover:bg-slate-800 flex items-center gap-1.5"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Download Schema JSON</span>
-              </button>
-            </div>
           </div>
         </div>
       )}
@@ -1006,7 +883,7 @@ const ColumnsPanelContent: React.FC<ColumnsPanelContentProps> = ({
           <Keyboard className="w-3 h-3" />
           <span>Shortcuts:</span>
         </span>
-        <span className="truncate">[1] Code · [2] SKU · [3] Title · [4] Category · [5-0] Specs</span>
+        <span className="truncate">[1] Code · [2] Info · [3] Tech · [4] Inventory</span>
       </div>
     </div>
   );
@@ -1124,124 +1001,38 @@ const InspectPanelContent: React.FC<InspectPanelContentProps> = ({
         </div>
       </div>
 
-      {/* Quick Map to ALL Item Details */}
+      {/* Quick Map to 4 fields */}
       <div className="pt-2 border-t border-slate-100 space-y-2">
-        <p className="text-[11px] text-slate-500 font-medium">Quick Map to Item Attribute:</p>
-        <div className="space-y-2 text-xs">
-          <div>
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-              Identity & Taxonomy
-            </span>
-            <div className="flex flex-wrap gap-1">
-              <button
-                type="button"
-                onClick={() => onAssignToField(inspectedColumn.id, 'companyCode')}
-                className="px-2 py-0.8 text-[10.5px] font-medium text-purple-700 bg-purple-50 hover:bg-purple-100 rounded border border-purple-200"
-              >
-                + Company Code
-              </button>
-              <button
-                type="button"
-                onClick={() => onAssignToField(inspectedColumn.id, 'partNumber')}
-                className="px-2 py-0.8 text-[10.5px] font-medium text-purple-700 bg-purple-50 hover:bg-purple-100 rounded border border-purple-200"
-              >
-                + Part # / SKU
-              </button>
-              <button
-                type="button"
-                onClick={() => onAssignToField(inspectedColumn.id, 'itemTitle')}
-                className="px-2 py-0.8 text-[10.5px] font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded border border-blue-200"
-              >
-                + Item Title
-              </button>
-              <button
-                type="button"
-                onClick={() => onAssignToField(inspectedColumn.id, 'category')}
-                className="px-2 py-0.8 text-[10.5px] font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded border border-blue-200"
-              >
-                + Category
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-              Engineering Specifications
-            </span>
-            <div className="flex flex-wrap gap-1">
-              <button
-                type="button"
-                onClick={() => onAssignToField(inspectedColumn.id, 'thread')}
-                className="px-2 py-0.8 text-[10.5px] font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded border border-emerald-200"
-              >
-                + Thread & Pitch
-              </button>
-              <button
-                type="button"
-                onClick={() => onAssignToField(inspectedColumn.id, 'material')}
-                className="px-2 py-0.8 text-[10.5px] font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded border border-emerald-200"
-              >
-                + Material / Alloy
-              </button>
-              <button
-                type="button"
-                onClick={() => onAssignToField(inspectedColumn.id, 'finish')}
-                className="px-2 py-0.8 text-[10.5px] font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded border border-emerald-200"
-              >
-                + Finish Coating
-              </button>
-              <button
-                type="button"
-                onClick={() => onAssignToField(inspectedColumn.id, 'standard')}
-                className="px-2 py-0.8 text-[10.5px] font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded border border-emerald-200"
-              >
-                + Standard Norm
-              </button>
-              <button
-                type="button"
-                onClick={() => onAssignToField(inspectedColumn.id, 'tensile')}
-                className="px-2 py-0.8 text-[10.5px] font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded border border-emerald-200"
-              >
-                + Tensile Strength
-              </button>
-              <button
-                type="button"
-                onClick={() => onAssignToField(inspectedColumn.id, 'headStyle')}
-                className="px-2 py-0.8 text-[10.5px] font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded border border-emerald-200"
-              >
-                + Head Style
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-              Logistics & Cost
-            </span>
-            <div className="flex flex-wrap gap-1">
-              <button
-                type="button"
-                onClick={() => onAssignToField(inspectedColumn.id, 'lotQuantity')}
-                className="px-2 py-0.8 text-[10.5px] font-medium text-amber-800 bg-amber-50 hover:bg-amber-100 rounded border border-amber-200"
-              >
-                + Lot Qty
-              </button>
-              <button
-                type="button"
-                onClick={() => onAssignToField(inspectedColumn.id, 'unitCost')}
-                className="px-2 py-0.8 text-[10.5px] font-medium text-amber-800 bg-amber-50 hover:bg-amber-100 rounded border border-amber-200"
-              >
-                + Contract Unit Cost
-              </button>
-              <button
-                type="button"
-                onClick={() => onAssignToField(inspectedColumn.id, 'additionalSpecs')}
-                className="px-2 py-0.8 text-[10.5px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded border border-slate-300"
-              >
-                + Extra Spec
-              </button>
-            </div>
-          </div>
+        <p className="text-[11px] text-slate-500 font-medium">Quick Map to Field:</p>
+        <div className="flex flex-wrap gap-1">
+          <button
+            type="button"
+            onClick={() => onAssignToField(inspectedColumn.id, 'companyCode')}
+            className="px-2 py-0.8 text-[10.5px] font-medium text-purple-700 bg-purple-50 hover:bg-purple-100 rounded border border-purple-200"
+          >
+            + Company Code
+          </button>
+          <button
+            type="button"
+            onClick={() => onAssignToField(inspectedColumn.id, 'information')}
+            className="px-2 py-0.8 text-[10.5px] font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded border border-blue-200"
+          >
+            + Information
+          </button>
+          <button
+            type="button"
+            onClick={() => onAssignToField(inspectedColumn.id, 'technicalAttributes')}
+            className="px-2 py-0.8 text-[10.5px] font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded border border-emerald-200"
+          >
+            + Technical Attribute
+          </button>
+          <button
+            type="button"
+            onClick={() => onAssignToField(inspectedColumn.id, 'inventoryInfo')}
+            className="px-2 py-0.8 text-[10.5px] font-medium text-amber-800 bg-amber-50 hover:bg-amber-100 rounded border border-amber-200"
+          >
+            + Inventory Info
+          </button>
         </div>
       </div>
     </div>
@@ -1249,7 +1040,8 @@ const InspectPanelContent: React.FC<InspectPanelContentProps> = ({
 };
 
 /* =========================================================================
-   SUB-COMPONENT 3: Complete Item Schema with ALL Item Attributes
+   SUB-COMPONENT 3: 4-Field Item Schema (Company Code, Information,
+   Technical Attributes, Inventory Info)
    ========================================================================= */
 interface CompleteItemSchemaContentProps {
   mappings: IngestionMappingState;
@@ -1258,6 +1050,11 @@ interface CompleteItemSchemaContentProps {
   setDragOverField: (field: string | null) => void;
   onDropOnField: (e: React.DragEvent, fieldKey: keyof IngestionMappingState) => void;
   onRemoveField: (fieldKey: keyof IngestionMappingState, colId?: string) => void;
+  onRenameLabel: (
+    fieldKey: 'information' | 'technicalAttributes' | 'inventoryInfo',
+    colId: string,
+    newLabel: string
+  ) => void;
   onResetAll: () => void;
   onExport: () => void;
   isTypeMismatched: (colId: string, fieldKey: string) => boolean;
@@ -1273,6 +1070,7 @@ const CompleteItemSchemaContent: React.FC<CompleteItemSchemaContentProps> = ({
   setDragOverField,
   onDropOnField,
   onRemoveField,
+  onRenameLabel,
   onResetAll,
   onExport,
   isTypeMismatched,
@@ -1392,6 +1190,119 @@ const CompleteItemSchemaContent: React.FC<CompleteItemSchemaContentProps> = ({
     );
   };
 
+  // Helper to render a multi-item drop zone with free-text rename per column
+  const renderMultiFieldDropZone = (
+    fieldKey: 'information' | 'technicalAttributes' | 'inventoryInfo',
+    title: string,
+    badgeText: string,
+    emptyHint: string,
+    items: MappedAttr[],
+    accent: 'blue' | 'emerald' | 'amber'
+  ) => {
+    const isDraggedOver = dragOverField === fieldKey;
+    const styles = {
+      blue: {
+        box: 'bg-blue-50/30 border-blue-100',
+        heading: 'text-blue-900',
+        badge: 'text-blue-700 bg-blue-50 border-blue-200',
+        chip: 'bg-blue-50 text-blue-900 border-blue-200',
+        remove: 'text-blue-400 hover:text-red-600 hover:bg-blue-100',
+        dropActive: 'border-blue-500 bg-blue-50/80 ring-3 ring-blue-500/20',
+      },
+      emerald: {
+        box: 'bg-emerald-50/30 border-emerald-100',
+        heading: 'text-emerald-900',
+        badge: 'text-emerald-700 bg-emerald-50 border-emerald-200',
+        chip: 'bg-emerald-50 text-emerald-900 border-emerald-200',
+        remove: 'text-emerald-400 hover:text-red-600 hover:bg-emerald-100',
+        dropActive: 'border-emerald-500 bg-emerald-50/80 ring-3 ring-emerald-500/20',
+      },
+      amber: {
+        box: 'bg-amber-50/30 border-amber-100',
+        heading: 'text-amber-900',
+        badge: 'text-amber-800 bg-amber-50 border-amber-200',
+        chip: 'bg-amber-50 text-amber-900 border-amber-200',
+        remove: 'text-amber-500 hover:text-red-600 hover:bg-amber-100',
+        dropActive: 'border-amber-500 bg-amber-50/80 ring-3 ring-amber-500/20',
+      },
+    }[accent];
+
+    return (
+      <div className={`space-y-2 p-3 rounded-xl border ${styles.box}`}>
+        <div className="flex items-center justify-between gap-2">
+          <h4 className={`text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 ${styles.heading}`}>
+            <span>{title}</span>
+            <span className={`text-[9.5px] font-mono px-1 py-0.2 rounded border ${styles.badge}`}>
+              {badgeText}
+            </span>
+          </h4>
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-mono text-slate-400">{items.length} mapped</span>
+            {items.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onRemoveField(fieldKey)}
+                className="text-[10px] text-slate-400 hover:text-red-600 transition-colors font-medium"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (dragOverField !== fieldKey) setDragOverField(fieldKey);
+          }}
+          onDragLeave={() => setDragOverField(null)}
+          onDrop={(e) => onDropOnField(e, fieldKey)}
+          className={`p-2 rounded-lg border transition-all text-xs ${
+            isDraggedOver ? styles.dropActive : 'border-slate-200 bg-white hover:border-slate-300'
+          }`}
+        >
+          {items.length === 0 ? (
+            <div className="py-2 text-center text-[11px] rounded border border-dashed border-slate-200 text-slate-400 bg-slate-50/50">
+              {emptyHint}
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              {items.map((m) => (
+                <div
+                  key={m.colId}
+                  className={`flex items-center gap-2 pl-2.5 pr-1.5 py-1.5 rounded-lg text-xs border shadow-2xs ${styles.chip}`}
+                >
+                  <span
+                    className="font-mono text-[10px] text-slate-500 truncate max-w-[140px] shrink-0"
+                    title={`Source: ${getColumnName(m.colId)}`}
+                  >
+                    {getColumnName(m.colId)}
+                  </span>
+                  <input
+                    type="text"
+                    value={m.customLabel}
+                    onChange={(e) => onRenameLabel(fieldKey, m.colId, e.target.value)}
+                    placeholder="Display name…"
+                    className="flex-1 min-w-0 px-2 py-1 text-xs font-medium bg-white border border-slate-200 rounded-md focus:outline-hidden focus:ring-1 focus:ring-blue-500 text-slate-900"
+                    title="Rename how this column appears for the item"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => onRemoveField(fieldKey, m.colId)}
+                    className={`w-5 h-5 rounded-full flex items-center justify-center transition-colors shrink-0 ${styles.remove}`}
+                    title={`Remove ${getColumnName(m.colId)}`}
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-3.5">
       {/* Header with Completion Metrics */}
@@ -1402,7 +1313,7 @@ const CompleteItemSchemaContent: React.FC<CompleteItemSchemaContentProps> = ({
             <span>Ingestion Form Schema</span>
           </h3>
           <p className="text-[10.5px] text-slate-400 font-mono">
-            Fastener Master Item Schema Normalizer
+            4-Field Item Schema Normalizer
           </p>
         </div>
 
@@ -1427,163 +1338,44 @@ const CompleteItemSchemaContent: React.FC<CompleteItemSchemaContentProps> = ({
         </div>
       </div>
 
-      {/* SECTION 1: Item Identification & CPSE Reference */}
+      {/* SECTION 1: Company Codes (single mapping) */}
       <div className="space-y-2 p-3 rounded-xl bg-purple-50/30 border border-purple-100">
         <h4 className="text-[11px] font-bold text-purple-900 uppercase tracking-wider flex items-center gap-1.5">
           <Building2 className="w-3.5 h-3.5 text-purple-700" />
-          <span>1. Item Identification & Enterprise Codes</span>
+          <span>1. Company Codes</span>
         </h4>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          {renderSingleFieldDropZone('companyCode', 'What is your company code?', 'Required', 'purple', mappings.companyCode)}
-          {renderSingleFieldDropZone('partNumber', 'Catalogue / OEM Part Number', 'Key', 'purple', mappings.partNumber)}
-        </div>
+        <p className="text-[11px] text-purple-900/60">
+          Item code used within company — map exactly one column.
+        </p>
+        {renderSingleFieldDropZone('companyCode', 'Company item code', 'Required · Single', 'purple', mappings.companyCode)}
       </div>
 
-      {/* SECTION 2: Item Nomenclature & Taxonomy */}
-      <div className="space-y-2 p-3 rounded-xl bg-blue-50/30 border border-blue-100">
-        <h4 className="text-[11px] font-bold text-blue-900 uppercase tracking-wider flex items-center gap-1.5">
-          <Tag className="w-3.5 h-3.5 text-blue-700" />
-          <span>2. Nomenclature & Classification</span>
-        </h4>
+      {renderMultiFieldDropZone(
+        'information',
+        '2. Information',
+        'Required · Multiple · Renamable',
+        'Drop any descriptive columns here — then rename how each appears',
+        mappings.information,
+        'blue'
+      )}
 
-        {/* Multi-item Description drop zone */}
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            if (dragOverField !== 'itemTitle') setDragOverField('itemTitle');
-          }}
-          onDragLeave={() => setDragOverField(null)}
-          onDrop={(e) => onDropOnField(e, 'itemTitle')}
-          className={`p-2.5 rounded-lg border transition-all text-xs ${
-            dragOverField === 'itemTitle'
-              ? 'border-blue-500 bg-blue-50/80 ring-3 ring-blue-500/20'
-              : 'border-slate-200 bg-white hover:border-slate-300'
-          }`}
-        >
-          <div className="flex items-center justify-between mb-1.5">
-            <label className="font-semibold text-slate-800 flex items-center gap-1.5 text-[11.5px]">
-              <span>Item Title / Description</span>
-              <span className="text-[9.5px] font-mono px-1 py-0.2 rounded border text-blue-700 bg-blue-50 border-blue-200">
-                Required · Multiple
-              </span>
-            </label>
-            {mappings.itemTitle.length > 0 && (
-              <button
-                type="button"
-                onClick={() => onRemoveField('itemTitle')}
-                className="text-[10px] text-slate-400 hover:text-red-600 transition-colors font-medium"
-              >
-                Clear
-              </button>
-            )}
-          </div>
+      {renderMultiFieldDropZone(
+        'technicalAttributes',
+        '3. Technical Attributes',
+        'Required · Multiple · Renamable',
+        'Drop technical / spec columns here — then rename how each appears',
+        mappings.technicalAttributes,
+        'emerald'
+      )}
 
-          {mappings.itemTitle.length === 0 ? (
-            <div className="py-2 text-center text-[11px] rounded border border-dashed border-slate-200 text-slate-400 bg-slate-50/50">
-              Drop item title or raw description columns here
-            </div>
-          ) : (
-            <div className="flex flex-wrap gap-1.5 p-1 bg-white rounded-lg border border-slate-200/90 items-center">
-              {mappings.itemTitle.map((colId) => (
-                <span
-                  key={colId}
-                  className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-900 border border-blue-200 shadow-2xs"
-                >
-                  <span className="truncate max-w-[170px]">{getColumnName(colId)}</span>
-                  <button
-                    type="button"
-                    onClick={() => onRemoveField('itemTitle', colId)}
-                    className="w-4 h-4 rounded-full flex items-center justify-center text-blue-400 hover:text-red-600 hover:bg-blue-100 transition-colors"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {renderSingleFieldDropZone('category', 'Fastener Primary Category (Bolts/Nuts/...)', 'Taxonomy', 'blue', mappings.category)}
-      </div>
-
-      {/* SECTION 3: Engineering & Mechanical Specifications */}
-      <div className="space-y-2 p-3 rounded-xl bg-emerald-50/30 border border-emerald-100">
-        <h4 className="text-[11px] font-bold text-emerald-900 uppercase tracking-wider flex items-center gap-1.5">
-          <Wrench className="w-3.5 h-3.5 text-emerald-700" />
-          <span>3. Engineering & Mechanical Specifications</span>
-        </h4>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          {renderSingleFieldDropZone('thread', 'Thread & Pitch Specification', 'Geometry', 'emerald', mappings.thread)}
-          {renderSingleFieldDropZone('material', 'Alloy & Material Grade', 'Metallurgy', 'emerald', mappings.material)}
-          {renderSingleFieldDropZone('finish', 'Protective Coating & Finish', 'Surface', 'emerald', mappings.finish)}
-          {renderSingleFieldDropZone('standard', 'Regulatory Standard (IS/DIN/ISO)', 'Norm', 'emerald', mappings.standard)}
-          {renderSingleFieldDropZone('tensile', 'Tensile & Proof Strength Rating', 'Testing', 'emerald', mappings.tensile)}
-          {renderSingleFieldDropZone('headStyle', 'Head Style & Drive Geometry', 'CAD Form', 'emerald', mappings.headStyle)}
-        </div>
-      </div>
-
-      {/* SECTION 4: Commercials, Valuation & Packaging */}
-      <div className="space-y-2 p-3 rounded-xl bg-amber-50/30 border border-amber-100">
-        <h4 className="text-[11px] font-bold text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
-          <Package className="w-3.5 h-3.5 text-amber-700" />
-          <span>4. Packaging, Inventory & Unit Valuation</span>
-        </h4>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          {renderSingleFieldDropZone('lotQuantity', 'Packaging Lot Quantity per Box', 'Numeric', 'amber', mappings.lotQuantity)}
-          {renderSingleFieldDropZone('unitCost', 'Contract Unit Cost (INR ₹)', 'Numeric', 'amber', mappings.unitCost)}
-        </div>
-      </div>
-
-      {/* SECTION 5: Additional / Custom ERP Attributes */}
-      <div className="space-y-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
-        <div className="flex items-center justify-between">
-          <h4 className="text-[11px] font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-            <Cpu className="w-3.5 h-3.5 text-slate-500" />
-            <span>5. Additional Custom ERP Attributes</span>
-          </h4>
-          <span className="text-[10px] font-mono text-slate-400">
-            {mappings.additionalSpecs.length} custom mapped
-          </span>
-        </div>
-
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            if (dragOverField !== 'additionalSpecs') setDragOverField('additionalSpecs');
-          }}
-          onDragLeave={() => setDragOverField(null)}
-          onDrop={(e) => onDropOnField(e, 'additionalSpecs')}
-          className={`p-2 rounded-lg border transition-all text-xs ${
-            dragOverField === 'additionalSpecs'
-              ? 'border-blue-500 bg-blue-50/80 ring-3 ring-blue-500/20'
-              : 'border-slate-200 bg-white hover:border-slate-300'
-          }`}
-        >
-          {mappings.additionalSpecs.length === 0 ? (
-            <div className="py-2 text-center text-[11px] rounded border border-dashed border-slate-200 text-slate-400 bg-slate-50/50">
-              Drop any remaining custom or proprietary supplier fields here
-            </div>
-          ) : (
-            <div className="flex flex-wrap gap-1.5 p-1 bg-white rounded-lg border border-slate-200 items-center">
-              {mappings.additionalSpecs.map((colId) => (
-                <span
-                  key={colId}
-                  className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-800 border border-slate-300 shadow-2xs"
-                >
-                  <span className="truncate max-w-[160px]">{getColumnName(colId)}</span>
-                  <button
-                    type="button"
-                    onClick={() => onRemoveField('additionalSpecs', colId)}
-                    className="w-4 h-4 rounded-full flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-slate-200 transition-colors"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+      {renderMultiFieldDropZone(
+        'inventoryInfo',
+        '4. Additional Info → Company Inventory',
+        'Optional · Multiple · Renamable',
+        'Drop stock / location / cost columns here for the Item Card inventory tab',
+        mappings.inventoryInfo,
+        'amber'
+      )}
 
       {/* Export Schema Footer */}
       <div className="pt-3 border-t border-slate-200 flex items-center justify-between">
