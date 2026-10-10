@@ -32,8 +32,6 @@ export interface ItemDrawerProps {
   onDeleteItem?: (item: FastenerItem) => void;
 }
 
-type ImageKey = 'cadBlueprint' | 'isometric' | 'crossSection' | 'thumbnail';
-
 /**
  * Single shared item drawer. All roles render this one component; what
  * each role sees or may change is driven by `roleCapabilities` so a fix
@@ -56,7 +54,6 @@ export const ItemDrawer: React.FC<ItemDrawerProps> = ({
 
   const [formData, setFormData] = useState<FastenerItem | null>(null);
   const [activeTab, setActiveTab] = useState<DrawerTab>('specs');
-  const [activeImageKey, setActiveImageKey] = useState<ImageKey>('cadBlueprint');
   const [selectedStandardId, setSelectedStandardId] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [isEditingInventory, setIsEditingInventory] = useState(false);
@@ -404,27 +401,15 @@ export const ItemDrawer: React.FC<ItemDrawerProps> = ({
 
         {/* Main Content Layout */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 2xl:p-8 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 2xl:gap-8 custom-scrollbar">
-          {/* Left Column: Technical Visual & CAD Selector */}
+          {/* Left Column: Item Photo (same picture as the catalog card) */}
           <div className="lg:col-span-5 2xl:col-span-4 space-y-4">
             <div className="bg-slate-950 rounded-xl border border-slate-800 overflow-hidden h-60 sm:h-72 2xl:h-84 relative">
-              <FastenerVisual category={formData.category} type={activeImageKey} className="w-full h-full" />
-            </div>
-
-            <div className="grid grid-cols-4 gap-2">
-              {(['cadBlueprint', 'isometric', 'crossSection', 'thumbnail'] as const).map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setActiveImageKey(key)}
-                  className={`h-12 sm:h-14 rounded-lg border overflow-hidden p-1 transition-all ${
-                    activeImageKey === key
-                      ? 'border-blue-600 ring-2 ring-blue-500/20 bg-slate-900'
-                      : 'border-slate-200 hover:border-slate-400 bg-slate-900/60'
-                  }`}
-                >
-                  <FastenerVisual category={formData.category} type={key} className="w-full h-full" />
-                </button>
-              ))}
+              <FastenerVisual
+                category={formData.category}
+                type="thumbnail"
+                customImage={formData.images?.thumbnail}
+                className="w-full h-full"
+              />
             </div>
 
             <div className="p-3.5 sm:p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">

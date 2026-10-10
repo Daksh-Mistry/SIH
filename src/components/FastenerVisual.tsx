@@ -10,11 +10,11 @@ interface FastenerVisualProps {
 
 // Curated authentic industrial photography for fasteners (GeM/CPSE standard industrial grades)
 const REAL_FASTENER_PHOTOS: Record<string, string> = {
-  Bolts: 'https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=600&auto=format&fit=crop&q=80',
-  Nuts: 'https://images.unsplash.com/photo-1541888946425-d0fbb186f5f8?w=600&auto=format&fit=crop&q=80',
-  Screws: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=600&auto=format&fit=crop&q=80',
-  Washers: 'https://images.unsplash.com/photo-1504917599217-d4dc5ebe6122?w=600&auto=format&fit=crop&q=80',
-  Pins: 'https://images.unsplash.com/photo-1581092335397-9583fe92d232?w=600&auto=format&fit=crop&q=80',
+  Bolts: 'https://images.unsplash.com/photo-1564226591723-659ff3852b2a?w=600&auto=format&fit=crop&q=80',
+  Nuts: 'https://images.unsplash.com/photo-1703868671123-3deab40f66c4?w=600&auto=format&fit=crop&q=80',
+  Screws: 'https://images.unsplash.com/photo-1704732061018-3ac738176c20?w=600&auto=format&fit=crop&q=80',
+  Washers: 'https://images.unsplash.com/photo-1641937725629-2adda0f55251?w=600&auto=format&fit=crop&q=80',
+  Pins: 'https://images.unsplash.com/photo-1704732060817-b62414c6004c?w=600&auto=format&fit=crop&q=80',
 };
 
 export const FastenerVisual: React.FC<FastenerVisualProps> = ({
@@ -30,7 +30,12 @@ export const FastenerVisual: React.FC<FastenerVisualProps> = ({
   const isIso = type === 'isometric';
   const isPhoto = type === 'photo' || type === 'thumbnail';
 
-  const photoUrl = customImage || REAL_FASTENER_PHOTOS[category] || REAL_FASTENER_PHOTOS.Bolts;
+  const photoUrl =
+    customImage && /^https?:\/\//i.test(customImage)
+      ? customImage
+      : !customImage
+        ? REAL_FASTENER_PHOTOS[category] || REAL_FASTENER_PHOTOS.Bolts
+        : undefined;
 
   const bgClass = isBlueprint
     ? 'bg-slate-900 border border-cyan-800/40 text-cyan-400'

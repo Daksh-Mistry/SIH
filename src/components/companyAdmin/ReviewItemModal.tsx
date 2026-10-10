@@ -153,7 +153,7 @@ export const ReviewItemModal: React.FC<ReviewItemModalProps> = ({
               },
       })),
       images: {
-        thumbnail: 'https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=600&auto=format&fit=crop&q=80',
+        thumbnail: 'https://images.unsplash.com/photo-1564226591723-659ff3852b2a?w=600&auto=format&fit=crop&q=80',
         cadBlueprint: 'cad_bolt_m10_blueprint',
         isometric: 'cad_bolt_m10_iso',
         crossSection: 'cad_bolt_m10_section',
