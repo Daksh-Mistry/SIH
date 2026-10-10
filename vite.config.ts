@@ -5,9 +5,9 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    // Base path for GitHub Pages project hosting (https://<user>.github.io/SIH-Demo/).
-    // If your repo is named differently, change this to '/<repo>/'.
-    base: '/SIH-Demo/',
+    // Base path for GitHub Pages project hosting (https://<user>.github.io/SIH/).
+    // Must match the repo name exactly (case-sensitive).
+    base: '/SIH/',
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
