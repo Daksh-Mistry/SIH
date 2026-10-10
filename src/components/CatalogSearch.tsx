@@ -350,10 +350,17 @@ export const CatalogSearch: React.FC<CatalogSearchProps> = ({
 
                   <div className="flex items-center gap-2 sm:gap-3 font-mono shrink-0">
                     <span className="text-slate-600 text-[10px] sm:text-[11px]">
-                      Stock: <strong className="text-slate-900">{item.companyInventory.inStock.toLocaleString()}</strong>
+                      Stock:{' '}
+                      <strong className="text-slate-900">
+                        {item.companyInventory.inStock !== undefined
+                          ? item.companyInventory.inStock.toLocaleString()
+                          : '—'}
+                      </strong>
                     </span>
                     <span className="text-slate-900 font-bold">
-                      ₹{item.companyInventory.unitCost.toFixed(2)}
+                      {item.companyInventory.unitCost !== undefined
+                        ? `₹${item.companyInventory.unitCost.toFixed(2)}`
+                        : '—'}
                     </span>
                   </div>
                 </div>

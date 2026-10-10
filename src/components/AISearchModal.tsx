@@ -221,7 +221,9 @@ export const AISearchModal: React.FC<AISearchModalProps> = ({
                   <span className="font-mono tabular-nums">{confidence.toFixed(1)}% match</span>
                 </div>
                 <div className="mt-1 text-[11px] text-slate-500 font-mono">
-                  {item.companyInventory.inStock.toLocaleString()} in stock
+                  {item.companyInventory.inStock !== undefined
+                    ? `${item.companyInventory.inStock.toLocaleString()} in stock`
+                    : 'Stock unavailable'}
                 </div>
                 <button
                   type="button"

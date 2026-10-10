@@ -106,14 +106,16 @@ export interface FastenerItem {
     crossSection: string;
   };
   companyInventory: {
-    facilityName: string;
-    binLocation: string;
-    inStock: number;
-    reserved: number;
-    reorderPoint: number;
-    minOrderQty: number;
-    unitCost: number;
-    lastRestocked: string;
+    facilityName?: string;
+    binLocation?: string;
+    inStock?: number;
+    reserved?: number;
+    reorderPoint?: number;
+    minOrderQty?: number;
+    unitCost?: number;
+    lastRestocked?: string;
+    /** Company-admin-defined extra rows. Free text, per-item, no cap. */
+    customFields?: Array<{ id: string; label: string; value: string; displayAs?: 'card' | 'row' }>;
   };
   fellowInventory: InventoryLocation[];
   suppliers: SupplierOption[];

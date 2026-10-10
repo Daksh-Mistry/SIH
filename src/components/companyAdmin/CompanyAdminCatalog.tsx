@@ -83,12 +83,12 @@ export const CompanyAdminCatalog: React.FC<CompanyAdminCatalogProps> = ({
           return b.aiConfidence - a.aiConfidence;
         }
         if (sortBy === 'stock') {
-          return b.item.companyInventory.inStock - a.item.companyInventory.inStock;
+          return (b.item.companyInventory.inStock ?? 0) - (a.item.companyInventory.inStock ?? 0);
         }
         if (sortBy === 'value') {
           return (
-            b.item.companyInventory.inStock * b.item.companyInventory.unitCost -
-            a.item.companyInventory.inStock * a.item.companyInventory.unitCost
+            (b.item.companyInventory.inStock ?? 0) * (b.item.companyInventory.unitCost ?? 0) -
+            (a.item.companyInventory.inStock ?? 0) * (a.item.companyInventory.unitCost ?? 0)
           );
         }
         return a.item.name.localeCompare(b.item.name);
@@ -97,8 +97,8 @@ export const CompanyAdminCatalog: React.FC<CompanyAdminCatalogProps> = ({
 
   const categories = ['all', 'Bolts', 'Nuts', 'Screws', 'Washers', 'Pins'] as const;
 
-  const totalStock = items.reduce((acc, it) => acc + it.companyInventory.inStock, 0);
-  const totalValue = items.reduce((acc, it) => acc + it.companyInventory.inStock * it.companyInventory.unitCost, 0);
+  const totalStock = items.reduce((acc, it) => acc + (it.companyInventory.inStock ?? 0), 0);
+  const totalValue = items.reduce((acc, it) => acc + (it.companyInventory.inStock ?? 0) * (it.companyInventory.unitCost ?? 0), 0);
 
   return (
     <div className="space-y-4">
@@ -380,10 +380,17 @@ export const CompanyAdminCatalog: React.FC<CompanyAdminCatalogProps> = ({
 
                   <div className="flex items-center justify-between text-xs pt-0.5">
                     <span className="text-[11px] text-slate-500 font-mono">
-                      Stock: <strong className="text-slate-900">{item.companyInventory.inStock.toLocaleString()}</strong> pcs
+                      Stock:{' '}
+                      <strong className="text-slate-900">
+                        {item.companyInventory.inStock !== undefined
+                          ? `${item.companyInventory.inStock.toLocaleString()} pcs`
+                          : '—'}
+                      </strong>
                     </span>
                     <span className="font-mono font-bold text-slate-900 text-[11px]">
-                      ₹{item.companyInventory.unitCost.toFixed(2)}
+                      {item.companyInventory.unitCost !== undefined
+                        ? `₹${item.companyInventory.unitCost.toFixed(2)}`
+                        : '—'}
                     </span>
                   </div>
                 </div>
@@ -434,10 +441,14 @@ export const CompanyAdminCatalog: React.FC<CompanyAdminCatalogProps> = ({
                     <td className="py-2.5 px-3 text-slate-600">{item.category}</td>
                     <td className="py-2.5 px-3 font-mono text-slate-700">{item.mainSpecs.standard}</td>
                     <td className="py-2.5 px-3 font-mono font-bold text-slate-900">
-                      {item.companyInventory.inStock.toLocaleString()} pcs
+                      {item.companyInventory.inStock !== undefined
+                        ? `${item.companyInventory.inStock.toLocaleString()} pcs`
+                        : '—'}
                     </td>
                     <td className="py-2.5 px-3 font-mono text-slate-900">
-                      ₹{item.companyInventory.unitCost.toFixed(2)}
+                      {item.companyInventory.unitCost !== undefined
+                        ? `₹${item.companyInventory.unitCost.toFixed(2)}`
+                        : '—'}
                     </td>
                     <td className="py-2.5 px-3 text-right">
                       <button

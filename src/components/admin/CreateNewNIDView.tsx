@@ -220,6 +220,7 @@ export const CreateNewNIDView: React.FC<CreateNewNIDViewProps> = ({
         minOrderQty: 0,
         unitCost: 0,
         lastRestocked: '-',
+        customFields: [],
       },
       fellowInventory: [],
       suppliers: [],

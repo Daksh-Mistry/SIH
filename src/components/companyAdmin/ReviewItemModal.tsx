@@ -166,6 +166,7 @@ export const ReviewItemModal: React.FC<ReviewItemModalProps> = ({
         minOrderQty: 100,
         unitCost: 28.5,
         lastRestocked: '2026-10-01',
+        customFields: [],
       },
       fellowInventory: [],
       suppliers: [],

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Building2,
   CheckCircle,
   Edit2,
   RotateCcw,
@@ -83,7 +84,7 @@ export const ItemDrawer: React.FC<ItemDrawerProps> = ({
       const draft = ensureSpecModel(JSON.parse(JSON.stringify(item)) as FastenerItem);
       setFormData(draft);
       setSelectedStandardId(getEffectiveVariants(draft)[0]?.id ?? null);
-      setReserveQty(Math.min(100, Math.max(1, item.companyInventory.inStock)));
+      setReserveQty(Math.min(100, Math.max(1, item.companyInventory.inStock ?? 0)));
       setIsEditing(currentRole === 'admin' && initialMode === 'edit');
       setShowDeleteConfirm(false);
       setIsEditingInventory(false);
@@ -136,13 +137,95 @@ export const ItemDrawer: React.FC<ItemDrawerProps> = ({
   };
 
   // --- company inventory (company admin only) ---------------------------
-  const handleInventoryChange = (field: keyof FastenerItem['companyInventory'], value: string | number) => {
+  const handleInventoryChange = (
+    field: Exclude<keyof FastenerItem['companyInventory'], 'customFields'>,
+    value: string | number
+  ) => {
     updateDraft((prev) => {
       const numericFields = ['inStock', 'reserved', 'reorderPoint', 'minOrderQty', 'unitCost'] as const;
       const parsed = (numericFields as readonly string[]).includes(field)
         ? Math.max(0, Number(value) || 0)
         : String(value);
       return { ...prev, companyInventory: { ...prev.companyInventory, [field]: parsed } };
+    });
+  };
+
+  const handleAddInventoryField = (label: string, value: string, displayAs?: 'card' | 'row') => {
+    const cleanLabel = label.trim();
+    if (!cleanLabel) {
+      showFeedback('Enter a field name first.');
+      return;
+    }
+    updateDraft((prev) => {
+      const existing = prev.companyInventory.customFields ?? [];
+      if (existing.some((f) => f.label.toLowerCase() === cleanLabel.toLowerCase())) {
+        showFeedback(`Field "${cleanLabel}" already exists.`);
+        return prev;
+      }
+      const field = {
+        id: `inv-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+        label: cleanLabel,
+        value: value ?? '',
+        displayAs: displayAs ?? 'row' as const,
+      };
+      return {
+        ...prev,
+        companyInventory: { ...prev.companyInventory, customFields: [...existing, field] },
+      };
+    });
+  };
+
+  const handleUpdateInventoryField = (id: string, patch: Partial<{ label: string; value: string }>) => {
+    updateDraft((prev) => {
+      const existing = prev.companyInventory.customFields ?? [];
+      if (patch.label !== undefined) {
+        const cleanLabel = patch.label.trim();
+        if (
+          cleanLabel &&
+          existing.some((f) => f.id !== id && f.label.toLowerCase() === cleanLabel.toLowerCase())
+        ) {
+          showFeedback(`Field "${cleanLabel}" already exists.`);
+          return prev;
+        }
+      }
+      return {
+        ...prev,
+        companyInventory: {
+          ...prev.companyInventory,
+          customFields: existing.map((f) => (f.id === id ? { ...f, ...patch } : f)),
+        },
+      };
+    });
+  };
+
+  const handleRemoveInventoryField = (id: string) => {
+    updateDraft((prev) => ({
+      ...prev,
+      companyInventory: {
+        ...prev.companyInventory,
+        customFields: (prev.companyInventory.customFields ?? []).filter((f) => f.id !== id),
+      },
+    }));
+  };
+
+  const handleRemoveInventoryCoreField = (
+    field: Exclude<keyof FastenerItem['companyInventory'], 'customFields'>
+  ) => {
+    updateDraft((prev) => {
+      const next = { ...prev.companyInventory };
+      delete next[field];
+      return { ...prev, companyInventory: next };
+    });
+  };
+
+  const handleRestoreInventoryCoreField = (
+    field: Exclude<keyof FastenerItem['companyInventory'], 'customFields'>
+  ) => {
+    updateDraft((prev) => {
+      if (prev.companyInventory[field] !== undefined) return prev;
+      const numericFields = ['inStock', 'reserved', 'reorderPoint', 'minOrderQty', 'unitCost'] as const;
+      const seed = (numericFields as readonly string[]).includes(field) ? 0 : '';
+      return { ...prev, companyInventory: { ...prev.companyInventory, [field]: seed } };
     });
   };
 
@@ -225,15 +308,13 @@ export const ItemDrawer: React.FC<ItemDrawerProps> = ({
               <NIDBadge nid={formData.id} variant="compact" />
               <span aria-hidden="true">·</span>
               {caps.headerBadge === 'master' ? (
-                <span className="font-mono text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200 font-semibold">
-                  Main Admin Master Registry
-                </span>
-              ) : (
-                <span className="font-mono text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
-                  CPSE: {formData.companyCode || 'CPSE-BHEL-01'}
-                </span>
-              )}
-              <span aria-hidden="true">·</span>
+                <>
+                  <span className="font-mono text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200 font-semibold">
+                    Main Admin Master Registry
+                  </span>
+                  <span aria-hidden="true">·</span>
+                </>
+              ) : null}
               <span className="font-semibold text-slate-800">{formData.category}</span>
             </div>
 
@@ -251,6 +332,15 @@ export const ItemDrawer: React.FC<ItemDrawerProps> = ({
               <h2 className="text-base sm:text-lg font-bold text-slate-900 truncate tracking-tight">
                 {formData.name}
               </h2>
+            )}
+
+            {caps.headerBadge !== 'master' && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-purple-800 bg-purple-50 px-2.5 py-1 rounded-lg border border-purple-200 shadow-2xs">
+                  <Building2 className="w-3.5 h-3.5 text-purple-600 shrink-0" />
+                  <span>CPSE: {formData.companyCode || 'CPSE-BHEL-01'}</span>
+                </span>
+              </div>
             )}
           </div>
 
@@ -407,6 +497,11 @@ export const ItemDrawer: React.FC<ItemDrawerProps> = ({
                 editing={isEditingInventory}
                 onStartEdit={() => setIsEditingInventory(true)}
                 onInventoryChange={handleInventoryChange}
+                onAddInventoryField={handleAddInventoryField}
+                onUpdateInventoryField={handleUpdateInventoryField}
+                onRemoveInventoryField={handleRemoveInventoryField}
+                onRemoveInventoryCoreField={handleRemoveInventoryCoreField}
+                onRestoreInventoryCoreField={handleRestoreInventoryCoreField}
                 onSave={handleSaveInventory}
                 onDiscard={handleDiscardInventory}
                 reserveQty={reserveQty}

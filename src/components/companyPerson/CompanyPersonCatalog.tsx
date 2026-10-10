@@ -77,7 +77,7 @@ export const CompanyPersonCatalog: React.FC<CompanyPersonCatalogProps> = ({
           return b.aiConfidence - a.aiConfidence;
         }
         if (sortBy === 'stock') {
-          return b.item.companyInventory.inStock - a.item.companyInventory.inStock;
+          return (b.item.companyInventory.inStock ?? 0) - (a.item.companyInventory.inStock ?? 0);
         }
         if (sortBy === 'standard') {
           return a.item.mainSpecs.standard.localeCompare(b.item.mainSpecs.standard);
@@ -322,10 +322,17 @@ export const CompanyPersonCatalog: React.FC<CompanyPersonCatalogProps> = ({
 
                   <div className="flex items-center justify-between text-xs pt-0.5">
                     <span className="text-[11px] text-slate-500 font-mono">
-                      Stock: <strong className="text-slate-900">{item.companyInventory.inStock.toLocaleString()}</strong> pcs
+                      Stock:{' '}
+                      <strong className="text-slate-900">
+                        {item.companyInventory.inStock !== undefined
+                          ? `${item.companyInventory.inStock.toLocaleString()} pcs`
+                          : '—'}
+                      </strong>
                     </span>
                     <span className="font-mono font-bold text-slate-900 text-[11px]">
-                      ₹{item.companyInventory.unitCost.toFixed(2)}
+                      {item.companyInventory.unitCost !== undefined
+                        ? `₹${item.companyInventory.unitCost.toFixed(2)}`
+                        : '—'}
                     </span>
                   </div>
                 </div>
@@ -374,10 +381,14 @@ export const CompanyPersonCatalog: React.FC<CompanyPersonCatalogProps> = ({
                     <td className="py-2.5 px-3 font-mono text-slate-700">{item.mainSpecs.standard}</td>
                     <td className="py-2.5 px-3 font-mono font-semibold text-slate-900">{item.mainSpecs.thread}</td>
                     <td className="py-2.5 px-3 font-mono font-bold text-slate-900">
-                      {item.companyInventory.inStock.toLocaleString()} pcs
+                      {item.companyInventory.inStock !== undefined
+                        ? `${item.companyInventory.inStock.toLocaleString()} pcs`
+                        : '—'}
                     </td>
                     <td className="py-2.5 px-3 font-mono text-slate-900">
-                      ₹{item.companyInventory.unitCost.toFixed(2)}
+                      {item.companyInventory.unitCost !== undefined
+                        ? `₹${item.companyInventory.unitCost.toFixed(2)}`
+                        : '—'}
                     </td>
                     <td className="py-2.5 px-3 text-right">
                       <button
