@@ -14,6 +14,7 @@ import {
   Ban,
 } from 'lucide-react';
 import { NIDBadge } from '../NIDBadge';
+import { IngestionRawDataView } from '../IngestionRawDataView';
 
 interface CreateNewNIDViewProps {
   onAddNewNIDToCatalog?: (newItem: FastenerItem) => void;
@@ -1094,7 +1095,6 @@ export const CreateNewNIDView: React.FC<CreateNewNIDViewProps> = ({
       {(() => {
         const viewingRequest = requests.find((r) => r.id === viewingRequestId) ?? null;
         if (!viewingRequest) return null;
-        const detailEntries = Object.entries(viewingRequest.detailedSpecs ?? {});
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
             <div className="w-full max-w-2xl bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden max-h-[85vh] flex flex-col">
@@ -1124,74 +1124,7 @@ export const CreateNewNIDView: React.FC<CreateNewNIDViewProps> = ({
               </div>
 
               <div className="p-5 space-y-4 overflow-y-auto custom-scrollbar">
-                <div>
-                  <h4 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
-                    Proposed Specifications
-                  </h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                    {[
-                      ['Thread Pitch & Size', viewingRequest.proposedSpecs.thread],
-                      ['Grade / Material', viewingRequest.proposedSpecs.material],
-                      ['Regulatory Standard', viewingRequest.proposedSpecs.standard],
-                      ['Protective Finish', viewingRequest.proposedSpecs.finish],
-                      ['Tensile Rating', viewingRequest.proposedSpecs.tensile],
-                    ].map(([label, value]) => (
-                      <div key={label} className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                        <span className="text-[10px] uppercase font-mono text-slate-400 block mb-0.5">{label}</span>
-                        <span className="font-medium text-slate-900">{value}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {(viewingRequest.standards && viewingRequest.standards.length > 0) && (
-                  <div>
-                    <h4 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
-                      Applicable Standards
-                    </h4>
-                    <div className="flex flex-wrap gap-1.5">
-                      {viewingRequest.standards.map((s) => (
-                        <span key={s} className="px-2 py-1 text-xs font-mono font-semibold text-purple-800 bg-purple-50 border border-purple-200 rounded-md">
-                          {s}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {detailEntries.length > 0 && (
-                  <div className="rounded-xl border border-slate-200 overflow-hidden">
-                    <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-700">
-                      Technical Standard Attributes ({detailEntries.length})
-                    </div>
-                    <table className="w-full text-xs">
-                      <tbody className="divide-y divide-slate-100">
-                        {detailEntries.map(([k, v]) => (
-                          <tr key={k}>
-                            <td className="py-2 px-4 font-medium text-slate-600 w-2/5">{k}</td>
-                            <td className="py-2 px-4 font-mono text-slate-900">{v}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-
-                {(viewingRequest.customCards && viewingRequest.customCards.length > 0) && (
-                  <div>
-                    <h4 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
-                      Core Specifications
-                    </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {(viewingRequest.customCards ?? []).map((c) => (
-                        <div key={c.label} className="p-2.5 bg-white rounded-lg border border-dashed border-slate-300 text-xs">
-                          <span className="text-[10px] uppercase font-mono text-slate-400 block mb-0.5">{c.label}</span>
-                          <span className="font-medium text-slate-900">{c.value}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                <IngestionRawDataView prefill={viewingRequest.ingestionRaw} showInventory={false} />
 
                 <div className="p-3.5 bg-blue-50/50 rounded-xl border border-blue-100">
                   <h4 className="text-[11px] font-bold text-blue-900 uppercase tracking-wider mb-1">

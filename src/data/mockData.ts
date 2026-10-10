@@ -4,9 +4,43 @@ import {
   DatasetColumn,
   UnreviewedItem,
   CompanyApprovalBatch,
+  IngestionPrefill,
   NIDCreationRequest,
   LogEntry,
 } from '../types';
+
+/** Build a representative raw ingestion export for backfilled mock records. */
+const makeIngestionRaw = (
+  datasetSource: string,
+  exportedAt: string,
+  companyCodeValue: string,
+  information: [string, string][],
+  technical: [string, string][],
+  inventory: [string, string][] = []
+): IngestionPrefill => ({
+  datasetSource,
+  exportedAt,
+  companyCode: {
+    colId: 'col_comp_code',
+    label: 'Buyer CPSE Enterprise Code',
+    sampleValue: companyCodeValue,
+  },
+  information: information.map(([label, sampleValue], i) => ({
+    colId: `col_info_${i}`,
+    label,
+    sampleValue,
+  })),
+  technical: technical.map(([label, sampleValue], i) => ({
+    colId: `col_tech_${i}`,
+    label,
+    sampleValue,
+  })),
+  inventory: inventory.map(([label, sampleValue], i) => ({
+    colId: `col_inv_${i}`,
+    label,
+    sampleValue,
+  })),
+});
 
 export const INITIAL_FASTENERS: FastenerItem[] = [
   {
@@ -772,6 +806,28 @@ export const UNREVIEWED_ITEMS: UnreviewedItem[] = [
     rawSpecs: 'Thread: M10x1.5 | Length: 40mm | Material: 10.9 | Standard: IS 1367 / DIN 6921 | Coating: Geomet 500',
     ingestedDate: '2026-10-02',
     status: 'pending',
+    ingestionRaw: makeIngestionRaw(
+      'Fasteners_Vendor_Batch_2026.csv',
+      '2026-10-02',
+      'CPSE-BHEL-01',
+      [
+        ['Item Description Title', 'M10-1.5 x 40 Hex Flanged Bolt Cl.10.9 ZincFlake Coated (Geomet)'],
+        ['GeM Catalogue / OEM Part Number', 'SFL-FLG-1040-109'],
+        ['Fastener Primary Category', 'Bolts'],
+      ],
+      [
+        ['Thread Specification & Pitch', 'M10 x 1.50mm'],
+        ['Alloy & Material Grade', 'Grade 10.9 Alloy Steel'],
+        ['Protective Coating & Finish', 'Geomet 500 Zinc-Flake'],
+        ['Regulatory Standard (IS/DIN/ISO/ASTM)', 'IS 1367 / DIN 6921'],
+        ['Overall Length under Head', '40.0 mm'],
+      ],
+      [
+        ['Packaging Quantity per Box', '250'],
+        ['GeM Contract Unit Cost (INR ₹)', '38.50'],
+        ['Warehouse Storage Bin', 'BIN-BHEL-HD-04-12A'],
+      ]
+    ),
     candidates: [
       {
         id: 'CAND-01',
@@ -838,6 +894,28 @@ export const UNREVIEWED_ITEMS: UnreviewedItem[] = [
     rawSpecs: 'Thread: M8x1.25 | Style: Prevailing torque nylon | Standard: IS 1367 / DIN 985 | Grade: Class 8',
     ingestedDate: '2026-10-02',
     status: 'pending',
+    ingestionRaw: makeIngestionRaw(
+      'Fasteners_Vendor_Batch_2026.csv',
+      '2026-10-02',
+      'CPSE-BHEL-01',
+      [
+        ['Item Description Title', 'Locknut M8 Nylon Collar DIN 985 Zinc Passivated Trivalent Cr3+'],
+        ['GeM Catalogue / OEM Part Number', 'STL-LOCK-M08-ZN'],
+        ['Fastener Primary Category', 'Nuts'],
+      ],
+      [
+        ['Thread Specification & Pitch', 'M8 x 1.25mm'],
+        ['Alloy & Material Grade', 'Class 8 Medium Carbon Steel'],
+        ['Protective Coating & Finish', 'Trivalent Blue Zinc (Cr3+)'],
+        ['Regulatory Standard (IS/DIN/ISO/ASTM)', 'IS 1367 / DIN 985'],
+        ['Locking Style', 'Prevailing torque nylon insert'],
+      ],
+      [
+        ['Packaging Quantity per Box', '500'],
+        ['GeM Contract Unit Cost (INR ₹)', '9.80'],
+        ['Warehouse Storage Bin', 'BIN-BHEL-HD-02-08C'],
+      ]
+    ),
     candidates: [
       {
         id: 'CAND-06',
@@ -905,6 +983,28 @@ export const UNREVIEWED_ITEMS: UnreviewedItem[] = [
     ingestedDate: '2026-10-01',
     status: 'confirmed',
     matchedNID: 'NID-40-14-03-89001',
+    ingestionRaw: makeIngestionRaw(
+      'DIN_ISO_Precision_Screws.csv',
+      '2026-10-01',
+      'CPSE-BHEL-01',
+      [
+        ['Item Description Title', 'Hexagon Socket Head Cap Screw M6-1.0 x 25 IS 2269 / DIN 912 Class 12.9'],
+        ['GeM Catalogue / OEM Part Number', 'UNB-CAP-6X25-129'],
+        ['Fastener Primary Category', 'Screws'],
+      ],
+      [
+        ['Thread Specification & Pitch', 'M6 x 1.00mm'],
+        ['Alloy & Material Grade', 'Class 12.9 Cr-Mo Steel'],
+        ['Protective Coating & Finish', 'Black Oxide / Oiled'],
+        ['Regulatory Standard (IS/DIN/ISO/ASTM)', 'IS 2269 / DIN 912'],
+        ['Head Style & Drive Type', 'Cylindrical Socket Hex 5mm'],
+      ],
+      [
+        ['Packaging Quantity per Box', '100'],
+        ['GeM Contract Unit Cost (INR ₹)', '22.40'],
+        ['Warehouse Storage Bin', 'BIN-BHEL-HD-01-03B'],
+      ]
+    ),
     candidates: [
       {
         id: 'CAND-11',
@@ -971,6 +1071,27 @@ export const UNREVIEWED_ITEMS: UnreviewedItem[] = [
     rawSpecs: 'Clearance: 12.2mm | Material: A4 / 316 SS | Style: Helical split spring | Norm: IS 3063 / DIN 127B',
     ingestedDate: '2026-09-30',
     status: 'marked_non_existent',
+    ingestionRaw: makeIngestionRaw(
+      'Fasteners_Vendor_Batch_2026.csv',
+      '2026-09-30',
+      'CPSE-BHEL-01',
+      [
+        ['Item Description Title', 'DIN 127 Type B Spring Washer M12 Marine Grade 316 Stainless Steel (IS 3063)'],
+        ['GeM Catalogue / OEM Part Number', 'SCH-WSH-12-SS316'],
+        ['Fastener Primary Category', 'Washers'],
+      ],
+      [
+        ['Alloy & Material Grade', 'Stainless SS 316'],
+        ['Regulatory Standard (IS/DIN/ISO/ASTM)', 'IS 3063 / DIN 127B'],
+        ['Washer Style', 'Helical split spring Type B'],
+        ['Nominal Clearance', '12.2 mm'],
+      ],
+      [
+        ['Packaging Quantity per Box', '200'],
+        ['GeM Contract Unit Cost (INR ₹)', '26.50'],
+        ['Warehouse Storage Bin', 'BIN-BHEL-HD-05-02A'],
+      ]
+    ),
     candidates: [
       {
         id: 'CAND-16',
@@ -1058,6 +1179,20 @@ export const COMPANY_APPROVAL_BATCHES: CompanyApprovalBatch[] = [
         gemCatalogCode: 'GEM-FAST-TI-025-125',
         hsnCode: '73181500',
         imageUrl: 'https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=500&auto=format&fit=crop&q=80',
+        ingestionRaw: makeIngestionRaw(
+          'MRO_Bolts_HeavyIndustry_BatchB.xlsx',
+          '2026-10-02',
+          'CPSE-BHEL-01',
+          [
+            ['Item Description Title', 'Titanium Ti-6Al-4V Hex Flange Bolt 1/4-28 UNF x 1.25"'],
+            ['Fastener Primary Category', 'Bolts'],
+          ],
+          [
+            ['Thread Specification & Pitch', '1/4-28 UNF'],
+            ['Alloy & Material Grade', 'Ti-6Al-4V Aerospace & Turbine Grade'],
+            ['Protective Coating & Finish', 'Anodized Natural'],
+          ]
+        ),
       },
       {
         id: 'Q-02',
@@ -1072,6 +1207,20 @@ export const COMPANY_APPROVAL_BATCHES: CompanyApprovalBatch[] = [
         gemCatalogCode: 'GEM-FAST-INC-375-150',
         hsnCode: '73181500',
         imageUrl: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=500&auto=format&fit=crop&q=80',
+        ingestionRaw: makeIngestionRaw(
+          'MRO_Bolts_HeavyIndustry_BatchB.xlsx',
+          '2026-10-02',
+          'CPSE-BHEL-01',
+          [
+            ['Item Description Title', 'Inconel 718 12-Point Flange Screw 3/8-24 x 1.50"'],
+            ['Fastener Primary Category', 'Screws'],
+          ],
+          [
+            ['Thread Specification & Pitch', '3/8-24 UNF'],
+            ['Alloy & Material Grade', 'Nickel-Chromium Inconel 718 Superalloy'],
+            ['Head Style & Drive Type', '12-Point High Temp Turbine Drive'],
+          ]
+        ),
       },
       {
         id: 'Q-03',
@@ -1086,6 +1235,21 @@ export const COMPANY_APPROVAL_BATCHES: CompanyApprovalBatch[] = [
         gemCatalogCode: 'GEM-FAST-A286-0835',
         hsnCode: '73181500',
         imageUrl: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=500&auto=format&fit=crop&q=80',
+        ingestionRaw: makeIngestionRaw(
+          'MRO_Bolts_HeavyIndustry_BatchB.xlsx',
+          '2026-10-02',
+          'CPSE-BHEL-01',
+          [
+            ['Item Description Title', 'A286 High Temperature Corrosion Resistant Socket Screw M8x35'],
+            ['Fastener Primary Category', 'Screws'],
+          ],
+          [
+            ['Thread Specification & Pitch', 'M8 x 1.25mm'],
+            ['Alloy & Material Grade', 'Iron-Base Superalloy A286'],
+            ['Regulatory Standard (IS/DIN/ISO/ASTM)', 'IS 2269 / DIN 912'],
+            ['Max Operating Temp', '1300°F Boiler Service'],
+          ]
+        ),
       },
       {
         id: 'Q-04',
@@ -1100,6 +1264,20 @@ export const COMPANY_APPROVAL_BATCHES: CompanyApprovalBatch[] = [
         gemCatalogCode: 'GEM-FAST-PIN-440C-0187',
         hsnCode: '73182900',
         imageUrl: 'https://images.unsplash.com/photo-1581092335397-9583fe92d232?w=500&auto=format&fit=crop&q=80',
+        ingestionRaw: makeIngestionRaw(
+          'Fasteners_Vendor_Batch_2026.csv',
+          '2026-10-02',
+          'CPSE-BHEL-01',
+          [
+            ['Item Description Title', 'Precision Hardened Dowel Pin 3/16" x 1.00" Ground 440C (IS 6688)'],
+            ['Fastener Primary Category', 'Pins'],
+          ],
+          [
+            ['Alloy & Material Grade', 'Stainless 440C Precision Ground'],
+            ['Regulatory Standard (IS/DIN/ISO/ASTM)', 'IS 6688'],
+            ['Hardness', 'HRC 58-62'],
+          ]
+        ),
       },
     ],
   },
@@ -1129,6 +1307,20 @@ export const COMPANY_APPROVAL_BATCHES: CompanyApprovalBatch[] = [
         gemCatalogCode: 'GEM-FAST-SD2507-30300',
         hsnCode: '73181500',
         imageUrl: 'https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=500&auto=format&fit=crop&q=80',
+        ingestionRaw: makeIngestionRaw(
+          'MRO_Bolts_HeavyIndustry_BatchB.xlsx',
+          '2026-10-02',
+          'CPSE-ONGC-02',
+          [
+            ['Item Description Title', 'Super Duplex 2507 Stud Bolt M30 x 300mm ISO 3506-4'],
+            ['Fastener Primary Category', 'Bolts'],
+          ],
+          [
+            ['Thread Specification & Pitch', 'M30 x 3.50mm'],
+            ['Alloy & Material Grade', 'Super Duplex Ferritic-Austenitic 2507'],
+            ['Tensile & Proof Rating', 'Yield >= 550 MPa'],
+          ]
+        ),
       },
       {
         id: 'Q-06',
@@ -1143,6 +1335,20 @@ export const COMPANY_APPROVAL_BATCHES: CompanyApprovalBatch[] = [
         gemCatalogCode: 'GEM-FAST-NUT-SD30',
         hsnCode: '73181600',
         imageUrl: 'https://images.unsplash.com/photo-1541888946425-d0fbb186f5f8?w=500&auto=format&fit=crop&q=80',
+        ingestionRaw: makeIngestionRaw(
+          'MRO_Bolts_HeavyIndustry_BatchB.xlsx',
+          '2026-10-02',
+          'CPSE-ONGC-02',
+          [
+            ['Item Description Title', 'Heavy Hex Nut Super Duplex 2507 M30 ISO 4033 / ASTM A194 Gr 8M'],
+            ['Fastener Primary Category', 'Nuts'],
+          ],
+          [
+            ['Thread Specification & Pitch', 'M30 x 3.50mm'],
+            ['Alloy & Material Grade', 'Super Duplex 2507 (PREN >= 42)'],
+            ['Regulatory Standard (IS/DIN/ISO/ASTM)', 'ASTM A194 Gr 8M'],
+          ]
+        ),
       },
       {
         id: 'Q-07',
@@ -1157,6 +1363,20 @@ export const COMPANY_APPROVAL_BATCHES: CompanyApprovalBatch[] = [
         gemCatalogCode: 'GEM-FAST-TEN-36450',
         hsnCode: '73181500',
         imageUrl: 'https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=500&auto=format&fit=crop&q=80',
+        ingestionRaw: makeIngestionRaw(
+          'MRO_Bolts_HeavyIndustry_BatchB.xlsx',
+          '2026-10-02',
+          'CPSE-ONGC-02',
+          [
+            ['Item Description Title', 'Hydraulic Tensioner Collar Bolt M36 x 450mm Grade 10.9 HDG'],
+            ['Fastener Primary Category', 'Bolts'],
+          ],
+          [
+            ['Thread Specification & Pitch', 'M36 x 4.0mm'],
+            ['Alloy & Material Grade', 'Class 10.9 Offshore Quenched Boron Steel'],
+            ['Protective Coating & Finish', 'Hot-Dip Galvanized ISO 10684'],
+          ]
+        ),
       },
     ],
   },
@@ -1186,6 +1406,20 @@ export const COMPANY_APPROVAL_BATCHES: CompanyApprovalBatch[] = [
         gemCatalogCode: 'GEM-FAST-MIC-WAF-1425',
         hsnCode: '73181500',
         imageUrl: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=500&auto=format&fit=crop&q=80',
+        ingestionRaw: makeIngestionRaw(
+          'DIN_ISO_Precision_Screws.csv',
+          '2026-10-01',
+          'CPSE-HAL-05',
+          [
+            ['Item Description Title', 'Micro Wafer Torx Screw M1.4 x 2.5mm Stainless 304'],
+            ['Fastener Primary Category', 'Screws'],
+          ],
+          [
+            ['Thread Specification & Pitch', 'M1.4 x 0.3mm'],
+            ['Alloy & Material Grade', 'Austenitic Stainless 304 (Aircraft Grade)'],
+            ['Head Style & Drive Type', 'Wafer Ultra-Thin Head, Torx T4'],
+          ]
+        ),
       },
       {
         id: 'Q-09',
@@ -1200,6 +1434,20 @@ export const COMPANY_APPROVAL_BATCHES: CompanyApprovalBatch[] = [
         gemCatalogCode: 'GEM-FAST-MIC-CAP-0206',
         hsnCode: '73181500',
         imageUrl: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=500&auto=format&fit=crop&q=80',
+        ingestionRaw: makeIngestionRaw(
+          'DIN_ISO_Precision_Screws.csv',
+          '2026-10-01',
+          'CPSE-HAL-05',
+          [
+            ['Item Description Title', 'Captive Miniature Retaining Screw M2 x 6mm Brass Nickel Plated'],
+            ['Fastener Primary Category', 'Screws'],
+          ],
+          [
+            ['Thread Specification & Pitch', 'M2 x 0.4mm'],
+            ['Alloy & Material Grade', 'High-Machinability Brass C36000'],
+            ['Head Style & Drive Type', 'Knurled Head + Slotted, Retaining Neck'],
+          ]
+        ),
       },
       {
         id: 'Q-10',
@@ -1214,6 +1462,19 @@ export const COMPANY_APPROVAL_BATCHES: CompanyApprovalBatch[] = [
         gemCatalogCode: 'GEM-FAST-WSH-PEEK-1632',
         hsnCode: '73182200',
         imageUrl: 'https://images.unsplash.com/photo-1504917599217-d4dc5ebe6122?w=500&auto=format&fit=crop&q=80',
+        ingestionRaw: makeIngestionRaw(
+          'DIN_ISO_Precision_Screws.csv',
+          '2026-10-01',
+          'CPSE-HAL-05',
+          [
+            ['Item Description Title', 'PEEK Non-Conductive Micro Flat Washer M1.6 OD 3.2mm'],
+            ['Fastener Primary Category', 'Washers'],
+          ],
+          [
+            ['Alloy & Material Grade', 'Virgin PEEK Thermoplastic (Avionics Insulator)'],
+            ['Nominal Dimensions', '1.7mm ID · 3.2mm OD · 0.3mm Thick'],
+          ]
+        ),
       },
     ],
   },
@@ -1245,6 +1506,20 @@ export const COMPANY_APPROVAL_BATCHES: CompanyApprovalBatch[] = [
         imageUrl: 'https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=500&auto=format&fit=crop&q=80',
         approvedAt: '2026-09-30 16:45 IST',
         approvedBy: 'GeM Master Standards Authority',
+        ingestionRaw: makeIngestionRaw(
+          'MRO_Bolts_HeavyIndustry_BatchB.xlsx',
+          '2026-09-30',
+          'CPSE-SAIL-03',
+          [
+            ['Item Description Title', 'Heavy Hex Structural HSFG Bolt ASTM A325 M24 x 120mm Grade 10.9S'],
+            ['Fastener Primary Category', 'Bolts'],
+          ],
+          [
+            ['Thread Specification & Pitch', 'M24 x 3.0mm'],
+            ['Alloy & Material Grade', 'Quenched & Tempered Boron Alloy Grade 10.9S'],
+            ['Protective Coating & Finish', 'Hot Dip Galvanized IS 3757'],
+          ]
+        ),
       },
       {
         id: 'Q-12',
@@ -1261,6 +1536,21 @@ export const COMPANY_APPROVAL_BATCHES: CompanyApprovalBatch[] = [
         imageUrl: 'https://images.unsplash.com/photo-1541888946425-d0fbb186f5f8?w=500&auto=format&fit=crop&q=80',
         approvedAt: '2026-09-30 16:45 IST',
         approvedBy: 'GeM Master Standards Authority',
+        ingestionRaw: makeIngestionRaw(
+          'MRO_Bolts_HeavyIndustry_BatchB.xlsx',
+          '2026-09-30',
+          'CPSE-SAIL-03',
+          [
+            ['Item Description Title', 'Heavy Structural Hex Nut M24 IS 6649 Grade 10S Galvanized'],
+            ['Fastener Primary Category', 'Nuts'],
+          ],
+          [
+            ['Thread Specification & Pitch', 'M24 x 3.0mm'],
+            ['Alloy & Material Grade', 'Heat Treated Alloy Steel Class 10S'],
+            ['Regulatory Standard (IS/DIN/ISO/ASTM)', 'IS 6649'],
+            ['Proof Load', '1000 MPa'],
+          ]
+        ),
       },
     ],
   },
@@ -1303,6 +1593,23 @@ export const NID_CREATION_REQUESTS: NIDCreationRequest[] = [
     urgency: 'Critical',
     submittedDate: '2026-10-02',
     status: 'pending',
+    ingestionRaw: makeIngestionRaw(
+      'MRO_Bolts_HeavyIndustry_BatchB.xlsx',
+      '2026-10-02',
+      'CPSE-BHEL-01',
+      [
+        ['Item Description Title', 'Ultra-High Fatigue Hollow Titanium Flange Stud M12 x 80 (IS 1367 adaptation)'],
+        ['Fastener Primary Category', 'Bolts'],
+      ],
+      [
+        ['Thread Specification & Pitch', 'M12 x 1.75 / M12 x 1.25 Dual Pitch'],
+        ['Alloy & Material Grade', 'Titanium Ti-6Al-4V ELI (Grade 23 Boiler Supercritical Spec)'],
+        ['Regulatory Standard (IS/DIN/ISO/ASTM)', 'BHEL Proprietary Aero/Thermal Specification (DIN 939 adaptation)'],
+        ['Protective Coating & Finish', 'Anodized Type II with Molykote solid lubricant'],
+        ['Tensile & Proof Rating', '1,150 MPa Rm'],
+        ['Central Sensor Bore', '3.5 mm through-bore for fiber-optic routing'],
+      ]
+    ),
   },
   {
     id: 'REQ-2026-882',
@@ -1333,6 +1640,22 @@ export const NID_CREATION_REQUESTS: NIDCreationRequest[] = [
     urgency: 'Urgent',
     submittedDate: '2026-10-01',
     status: 'pending',
+    ingestionRaw: makeIngestionRaw(
+      'MRO_Bolts_HeavyIndustry_BatchB.xlsx',
+      '2026-10-01',
+      'CPSE-ONGC-02',
+      [
+        ['Item Description Title', 'Beryllium Copper Anti-Spark Socket Screw 3/8-16 x 1-1/2"'],
+        ['Fastener Primary Category', 'Screws'],
+      ],
+      [
+        ['Thread Specification & Pitch', '3/8-16 UNC Standard'],
+        ['Alloy & Material Grade', 'Beryllium Copper Alloy 25 (UNS C17200)'],
+        ['Regulatory Standard (IS/DIN/ISO/ASTM)', 'ASME B18.3 Anti-Explosive Non-Sparking Gas Standard'],
+        ['Protective Coating & Finish', 'Natural Clean Bright'],
+        ['Tensile & Proof Rating', '165,000 PSI (1,138 MPa)'],
+      ]
+    ),
   },
   {
     id: 'REQ-2026-883',
@@ -1363,6 +1686,22 @@ export const NID_CREATION_REQUESTS: NIDCreationRequest[] = [
     urgency: 'Standard',
     submittedDate: '2026-09-28',
     status: 'pending',
+    ingestionRaw: makeIngestionRaw(
+      'DIN_ISO_Precision_Screws.csv',
+      '2026-09-28',
+      'CPSE-HAL-05',
+      [
+        ['Item Description Title', 'Self-Piercing Clinch Stud M5 x 20mm High Strength Aircraft Steel'],
+        ['Fastener Primary Category', 'Pins'],
+      ],
+      [
+        ['Thread Specification & Pitch', 'M5 x 0.8mm'],
+        ['Alloy & Material Grade', 'Case Hardened Boron Carbon Steel (Aero Spec)'],
+        ['Regulatory Standard (IS/DIN/ISO/ASTM)', 'ISO 13918 Clinch Standard'],
+        ['Protective Coating & Finish', 'Zinc Nickel Alloy Plating 1000hr SST'],
+        ['Tensile & Proof Rating', '980 MPa'],
+      ]
+    ),
   },
 ];
 

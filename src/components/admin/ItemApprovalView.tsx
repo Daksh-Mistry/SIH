@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { FastenerVisual } from '../FastenerVisual';
 import { NIDBadge } from '../NIDBadge';
+import { IngestionRawDataView } from '../IngestionRawDataView';
 
 interface ApprovedItemRecord extends QueuedApprovalItem {
   companyName: string;
@@ -1207,30 +1208,7 @@ export const ItemApprovalView: React.FC = () => {
                 />
               </div>
 
-              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-500">Category:</span>
-                  <span className="font-semibold text-slate-900">{inspectedQueueItem.category}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-500">Specifications:</span>
-                  <span className="font-mono font-medium text-slate-900">{inspectedQueueItem.specs}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-500">Metallurgy Material:</span>
-                  <span className="font-medium text-slate-900">{inspectedQueueItem.material}</span>
-                </div>
-                {inspectedQueueItem.hsnCode && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500">HSN Classification:</span>
-                    <span className="font-mono text-slate-800">{inspectedQueueItem.hsnCode}</span>
-                  </div>
-                )}
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-500">Similarity vs GeM Master:</span>
-                  <span className="font-mono font-bold text-blue-700">{inspectedQueueItem.similarityScore.toFixed(1)}%</span>
-                </div>
-              </div>
+              <IngestionRawDataView prefill={inspectedQueueItem.ingestionRaw} showInventory={false} />
             </div>
 
             <div className="px-6 py-3 border-t border-slate-200 bg-slate-50 flex justify-end">

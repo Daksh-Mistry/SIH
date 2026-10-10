@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { FastenerVisual } from '../FastenerVisual';
 import { NIDBadge } from '../NIDBadge';
+import { IngestionRawDataView } from '../IngestionRawDataView';
 
 interface ReviewItemModalProps {
   item: UnreviewedItem | null;
@@ -491,16 +492,16 @@ export const ReviewItemModal: React.FC<ReviewItemModalProps> = ({
                       </div>
                     </div>
 
-                    {/* Expanded Technical Specifications Dropdown / Drawer */}
+                    {/* Expanded Raw Ingestion Data (unified with NID + Approval views) */}
                     {isExpanded && (
                       <div className="p-4 bg-slate-50 border-t border-slate-200 text-xs space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <h5 className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">
-                              Technical Specifications & Standards Metadata
+                              Raw Ingestion Data
                             </h5>
                             <p className="text-[11px] text-slate-500 mt-0.5">
-                              Comprehensive catalogue specifications and live master inventory profile.
+                              Export payload from the ingestion form for the incoming record.
                             </p>
                           </div>
                           <div className="flex items-center gap-2">
@@ -521,23 +522,8 @@ export const ReviewItemModal: React.FC<ReviewItemModalProps> = ({
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                          <div className="p-2.5 bg-white rounded-lg border border-slate-200">
-                            <span className="text-slate-400 block text-[10.5px]">Master NID:</span>
-                            <span className="font-mono font-bold text-slate-900 text-xs">{candidate.nid}</span>
-                          </div>
-                          <div className="p-2.5 bg-white rounded-lg border border-slate-200">
-                            <span className="text-slate-400 block text-[10.5px]">Taxonomy:</span>
-                            <span className="font-semibold text-slate-900 text-xs">{candidate.category}</span>
-                          </div>
-                          <div className="p-2.5 bg-white rounded-lg border border-slate-200">
-                            <span className="text-slate-400 block text-[10.5px]">Standard Norm:</span>
-                            <span className="font-mono text-slate-900 text-xs">{candidate.standard}</span>
-                          </div>
-                          <div className="p-2.5 bg-white rounded-lg border border-slate-200">
-                            <span className="text-slate-400 block text-[10.5px]">Live Stock:</span>
-                            <span className="font-mono text-slate-900 text-xs">{candidate.inStockCount.toLocaleString()} pcs</span>
-                          </div>
+                        <div className="bg-white rounded-xl border border-slate-200 p-3">
+                          <IngestionRawDataView prefill={item.ingestionRaw} showInventory={true} />
                         </div>
                       </div>
                     )}

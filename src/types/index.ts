@@ -178,6 +178,8 @@ export interface UnreviewedItem {
   status: 'pending' | 'confirmed' | 'marked_non_existent';
   matchedNID?: string;
   candidates: CandidateItemCard[];
+  /** Raw ingestion-form export backing this record (unified detail views). */
+  ingestionRaw?: IngestionPrefill | null;
 }
 
 export interface QueuedApprovalItem {
@@ -195,6 +197,8 @@ export interface QueuedApprovalItem {
   imageUrl?: string;
   approvedAt?: string;
   approvedBy?: string;
+  /** Raw ingestion-form export backing this item (unified detail views). */
+  ingestionRaw?: IngestionPrefill | null;
 }
 
 export interface CompanyApprovalBatch {
@@ -240,6 +244,8 @@ export interface NIDCreationRequest {
   submittedDate: string;
   status: 'pending' | 'approved' | 'rejected';
   assignedNID?: string;
+  /** Raw ingestion-form export backing this request (unified detail views). */
+  ingestionRaw?: IngestionPrefill | null;
 }
 
 export interface LogEntry {
