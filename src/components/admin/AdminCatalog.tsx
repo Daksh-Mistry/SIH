@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { FastenerItem } from '../../types';
+import { FastenerItem, itemMatchesStandard } from '../../types';
 import { FastenerVisual } from '../FastenerVisual';
 import { NIDBadge } from '../NIDBadge';
 import {
@@ -70,7 +70,7 @@ export const AdminCatalog: React.FC<AdminCatalogProps> = ({
             item.id.toLowerCase().includes(q) ||
             (item.companyCode && item.companyCode.toLowerCase().includes(q)) ||
             item.shortDescription.toLowerCase().includes(q) ||
-            item.mainSpecs.standard.toLowerCase().includes(q) ||
+            itemMatchesStandard(item, q) ||
             item.mainSpecs.thread.toLowerCase().includes(q) ||
             item.mainSpecs.material.toLowerCase().includes(q);
           if (!matches) return null;

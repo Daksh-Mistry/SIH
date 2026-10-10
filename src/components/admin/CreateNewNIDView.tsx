@@ -165,6 +165,19 @@ export const CreateNewNIDView: React.FC<CreateNewNIDViewProps> = ({
       }
     });
 
+    const baseMainSpecs = {
+      thread: detailedSpecsMap['Thread'] || detailedSpecsMap['Thread Spec'] || 'Standard',
+      material: detailedSpecsMap['Material'] || detailedSpecsMap['Material Grade'] || 'Alloy Steel',
+      finish: detailedSpecsMap['Coating Finish'] || detailedSpecsMap['Finish'] || 'Standard',
+      gradeOrClass: detailedSpecsMap['Material'] || 'Standard',
+      standard: detailedSpecsMap['Standard Norm'] || 'IS 1367 / DIN / ISO',
+    };
+    const standardTokens = (detailedSpecsMap['Standard Norm'] || 'IS 1367 / DIN / ISO')
+      .split('/')
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const standardNames = standardTokens.length > 0 ? standardTokens : [baseMainSpecs.standard];
+
     const newItem: FastenerItem = {
       id: nidCode.trim(),
       name: standardTitle.trim(),
@@ -172,14 +185,26 @@ export const CreateNewNIDView: React.FC<CreateNewNIDViewProps> = ({
       companyCode: undefined,
       shortDescription: `${standardTitle.trim()} registered under National Item Database code ${nidCode.trim()}.`,
       detailedDescription: `Standardized specification issued by NID authority. Standard Title: ${standardTitle}.`,
-      mainSpecs: {
-        thread: detailedSpecsMap['Thread'] || detailedSpecsMap['Thread Spec'] || 'Standard',
-        material: detailedSpecsMap['Material'] || detailedSpecsMap['Material Grade'] || 'Alloy Steel',
-        finish: detailedSpecsMap['Coating Finish'] || detailedSpecsMap['Finish'] || 'Standard',
-        gradeOrClass: detailedSpecsMap['Material'] || 'Standard',
-        standard: detailedSpecsMap['Standard Norm'] || 'IS 1367 / DIN / ISO',
-      },
+      mainSpecs: { ...baseMainSpecs, standard: standardNames[0] },
       detailedSpecs: detailedSpecsMap,
+      customCards: [],
+      specBase: {
+        mainSpecs: { ...baseMainSpecs, standard: standardNames[0] },
+        detailedSpecs: { ...detailedSpecsMap, 'Regulatory Standard': standardNames[0] },
+        customCards: [],
+      },
+      standardVariants: standardNames.map((name, idx) => ({
+        id: `std-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}-${nidCode.trim().toLowerCase()}`,
+        name,
+        overrides:
+          idx === 0
+            ? {}
+            : {
+                detailedSpecs: {
+                  'Standard-Specific Requirement': `${name} certified — verify dimensional table before substitution`,
+                },
+              },
+      })),
       images: {
         thumbnail: 'bolt_flange_m10',
         cadBlueprint: 'cad_bolt_m10_blueprint',

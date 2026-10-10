@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { FastenerItem, UserRole } from '../types';
+import { FastenerItem, UserRole, itemMatchesStandard } from '../types';
 import { FastenerVisual } from './FastenerVisual';
 import { NIDBadge } from './NIDBadge';
 import {
@@ -70,6 +70,7 @@ export const CatalogSearch: React.FC<CatalogSearchProps> = ({
             (item.companyCode && item.companyCode.toLowerCase().includes(q)) ||
             item.shortDescription.toLowerCase().includes(q) ||
             item.mainSpecs.thread.toLowerCase().includes(q) ||
+            itemMatchesStandard(item, q) ||
             item.mainSpecs.material.toLowerCase().includes(q);
           if (!matches) return null;
         }

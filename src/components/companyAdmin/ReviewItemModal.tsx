@@ -105,6 +105,25 @@ export const ReviewItemModal: React.FC<ReviewItemModalProps> = ({
   const getFastenerItemForCandidate = (candidate: CandidateItemCard): FastenerItem => {
     const existing = INITIAL_FASTENERS.find((f) => f.id === candidate.nid);
     if (existing) return existing;
+    const mainSpecs = {
+      thread: candidate.specsSummary.split('·')[0]?.trim() || 'Standard Metric',
+      material: candidate.specsSummary.split('·')[1]?.trim() || 'Grade 10.9 Alloy Steel',
+      finish: candidate.specsSummary.split('·')[2]?.trim() || 'Geomet 500 Zinc-Flake',
+      gradeOrClass: 'Class 10.9 / Class 8',
+      standard: candidate.standard,
+    };
+    const detailedSpecs = {
+      'Regulatory Standard': candidate.standard,
+      'Classification Category': candidate.category,
+      'Live Master Stock': `${candidate.inStockCount.toLocaleString()} units`,
+      'Catalog Registry': 'National Item Database (NID)',
+      'Deduplication Criteria': candidate.matchReasons.join('; '),
+    };
+    const standardNames = candidate.standard
+      .split('/')
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const names = standardNames.length > 0 ? standardNames : [candidate.standard];
     return {
       id: candidate.nid,
       name: candidate.name,
@@ -112,20 +131,26 @@ export const ReviewItemModal: React.FC<ReviewItemModalProps> = ({
       companyCode: 'CPSE-BHEL-01',
       shortDescription: `${candidate.name} conforming to ${candidate.standard}. Enterprise master catalog entry.`,
       detailedDescription: `National Item Database master record ${candidate.nid}. Regulatory standard: ${candidate.standard}. Mechanical specifications: ${candidate.specsSummary}. Deduplication matching criteria: ${candidate.matchReasons.join(', ')}.`,
-      mainSpecs: {
-        thread: candidate.specsSummary.split('·')[0]?.trim() || 'Standard Metric',
-        material: candidate.specsSummary.split('·')[1]?.trim() || 'Grade 10.9 Alloy Steel',
-        finish: candidate.specsSummary.split('·')[2]?.trim() || 'Geomet 500 Zinc-Flake',
-        gradeOrClass: 'Class 10.9 / Class 8',
-        standard: candidate.standard,
+      mainSpecs: { ...mainSpecs, standard: names[0] },
+      detailedSpecs,
+      customCards: [],
+      specBase: {
+        mainSpecs: { ...mainSpecs, standard: names[0] },
+        detailedSpecs: { ...detailedSpecs, 'Regulatory Standard': names[0] },
+        customCards: [],
       },
-      detailedSpecs: {
-        'Regulatory Standard': candidate.standard,
-        'Classification Category': candidate.category,
-        'Live Master Stock': `${candidate.inStockCount.toLocaleString()} units`,
-        'Catalog Registry': 'National Item Database (NID)',
-        'Deduplication Criteria': candidate.matchReasons.join('; '),
-      },
+      standardVariants: names.map((name, idx) => ({
+        id: `std-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}-${candidate.nid.toLowerCase()}`,
+        name,
+        overrides:
+          idx === 0
+            ? {}
+            : {
+                detailedSpecs: {
+                  'Standard-Specific Requirement': `${name} certified — verify dimensional table before substitution`,
+                },
+              },
+      })),
       images: {
         thumbnail: 'https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=600&auto=format&fit=crop&q=80',
         cadBlueprint: 'cad_bolt_m10_blueprint',

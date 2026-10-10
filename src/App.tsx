@@ -109,6 +109,23 @@ export default function App() {
     showToast(`Master attributes updated for [${updatedItem.id}].`);
   };
 
+  // Save company inventory only (company admin guard: specs/variants untouched)
+  const handleSaveCompanyInventory = (updatedItem: FastenerItem) => {
+    setItems((prev) =>
+      prev.map((it) =>
+        it.id === updatedItem.id
+          ? { ...it, companyInventory: { ...updatedItem.companyInventory } }
+          : it
+      )
+    );
+    if (selectedDrawerItem?.id === updatedItem.id) {
+      setSelectedDrawerItem((prev) =>
+        prev ? { ...prev, companyInventory: { ...updatedItem.companyInventory } } : prev
+      );
+    }
+    showToast(`Company inventory updated for [${updatedItem.id}].`);
+  };
+
   // Delete item directly from ItemDrawer or from AdminCatalog
   const handleDeleteItem = (itemToDelete: FastenerItem) => {
     setItems((prev) => prev.filter((it) => it.id !== itemToDelete.id));
@@ -217,6 +234,7 @@ export default function App() {
         initialMode={drawerMode}
         initialTab={drawerInitialTab}
         onSaveItem={currentRole === 'admin' ? handleSaveItemDirectly : undefined}
+        onSaveCompanyInventory={currentRole === 'company_admin' ? handleSaveCompanyInventory : undefined}
         onDeleteItem={currentRole === 'admin' ? handleDeleteItem : undefined}
       />
 

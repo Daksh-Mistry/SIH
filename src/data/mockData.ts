@@ -1,5 +1,6 @@
 import {
   FastenerItem,
+  StandardVariant,
   DatasetColumn,
   UnreviewedItem,
   CompanyApprovalBatch,
@@ -554,6 +555,48 @@ export const INITIAL_FASTENERS: FastenerItem[] = [
     ],
   },
 ];
+
+// Seed shared spec base + per-standard overrides from each item's legacy
+// single standard string (split on '/'). Shared dimensions stay in base;
+// later standards get standard-specific override attributes so switching
+// standards visibly changes fields.
+const slugify = (s: string): string =>
+  `std-${s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')}`;
+
+INITIAL_FASTENERS.forEach((item) => {
+  const tokens = item.mainSpecs.standard
+    .split('/')
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const names = tokens.length > 0 ? tokens : [item.mainSpecs.standard];
+  const baseDetailed: Record<string, string> = { ...item.detailedSpecs };
+  delete baseDetailed['Regulatory Standard'];
+  item.specBase = {
+    mainSpecs: { ...item.mainSpecs, standard: names[0] },
+    detailedSpecs: baseDetailed,
+    customCards: [],
+  };
+  item.standardVariants = names.map((name, idx) => {
+    const overrides: StandardVariant['overrides'] = {};
+    if (idx > 0) {
+      overrides.detailedSpecs = {
+        'Standard-Specific Requirement': `${name} certified — verify dimensional table before substitution`,
+      };
+    }
+    if (idx > 1) {
+      overrides.detailedSpecs = {
+        ...(overrides.detailedSpecs ?? {}),
+        'Interchange Note': `Cross-approved with ${names[0]} subject to QA clearance`,
+      };
+    }
+    return { id: `${slugify(name)}-${item.id.toLowerCase()}`, name, overrides };
+  });
+  const first = names[0];
+  item.mainSpecs = { ...item.mainSpecs, standard: first };
+});
 
 export const DATASET_COLUMNS: DatasetColumn[] = [
   {

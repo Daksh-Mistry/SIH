@@ -41,6 +41,50 @@ export interface SupplierOption {
   catalogRef: string;
 }
 
+export type MainSpecKey = 'thread' | 'material' | 'finish' | 'gradeOrClass' | 'standard';
+
+export type MainSpecs = Record<MainSpecKey, string>;
+
+export interface CustomCard {
+  id: string;
+  label: string;
+  value: string;
+}
+
+// Shared base specs. Per-standard differences live in variant overrides;
+// effective specs = merge(base, active overrides).
+export interface SpecBase {
+  mainSpecs: MainSpecs;
+  detailedSpecs: Record<string, string>;
+  customCards: CustomCard[];
+}
+
+export interface VariantOverrides {
+  mainSpecs?: Partial<MainSpecs>;
+  // value=null means "removed for this standard"
+  detailedSpecs?: Record<string, string | null>;
+  // keyed by card id; null removes; {label,value} patches or adds new cards
+  customCards?: Record<string, { label?: string; value?: string } | null>;
+}
+
+export interface StandardVariant {
+  id: string; // e.g. 'std-is-1367'
+  name: string; // e.g. 'IS 1367' — dropdown option
+  overrides: VariantOverrides;
+}
+
+export interface ResolvedVariant {
+  id: string;
+  name: string;
+  mainSpecs: MainSpecs;
+  detailedSpecs: Record<string, string>;
+  customCards: CustomCard[];
+  // which keys currently differ from base (i.e. standard-specific)
+  overriddenMainKeys: MainSpecKey[];
+  overriddenDetailKeys: string[];
+  overriddenCardIds: string[];
+}
+
 export interface FastenerItem {
   id: string; // e.g. NID-40-14-01-89001 (Segment-Family-Class-Item)
   name: string;
@@ -48,14 +92,13 @@ export interface FastenerItem {
   companyCode?: string;
   shortDescription: string;
   detailedDescription: string;
-  mainSpecs: {
-    thread: string;
-    material: string;
-    finish: string;
-    gradeOrClass: string;
-    standard: string;
-  };
+  // legacy canonical copies (kept in sync with effective first variant
+  // so catalogs, search and review flows keep working unchanged)
+  mainSpecs: MainSpecs;
   detailedSpecs: Record<string, string>;
+  customCards?: CustomCard[];
+  specBase?: SpecBase;
+  standardVariants?: StandardVariant[];
   images: {
     thumbnail: string;
     cadBlueprint: string;
@@ -182,3 +225,185 @@ export interface LogEntry {
   details: string;
   metadata?: Record<string, any>;
 }
+
+// Helpers for multi-standard variants (base + per-standard overrides).
+// Effective specs for a standard = merge(specBase, variant.overrides).
+export const slugifyStandard = (name: string): string =>
+  `std-${name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')}`;
+
+const MAIN_SPEC_KEYS: MainSpecKey[] = ['thread', 'material', 'finish', 'gradeOrClass', 'standard'];
+
+export const resolveVariant = (item: FastenerItem, variantId?: string | null): ResolvedVariant => {
+  const variants = item.standardVariants && item.standardVariants.length > 0 ? item.standardVariants : [];
+  const variant = variants.find((v) => v.id === variantId) ?? variants[0];
+  const base: SpecBase = item.specBase ?? {
+    mainSpecs: { ...item.mainSpecs },
+    detailedSpecs: { ...item.detailedSpecs },
+    customCards: [...(item.customCards ?? [])],
+  };
+  if (!variant) {
+    return {
+      id: 'std-legacy',
+      name: item.mainSpecs.standard,
+      mainSpecs: { ...item.mainSpecs },
+      detailedSpecs: { ...item.detailedSpecs },
+      customCards: [...(item.customCards ?? [])],
+      overriddenMainKeys: [],
+      overriddenDetailKeys: [],
+      overriddenCardIds: [],
+    };
+  }
+  const mainSpecs: MainSpecs = { ...base.mainSpecs, ...(variant.overrides.mainSpecs ?? {}) };
+  mainSpecs.standard = variant.name;
+  const detailedSpecs: Record<string, string> = { ...base.detailedSpecs };
+  const overriddenDetailKeys: string[] = [];
+  for (const [k, v] of Object.entries(variant.overrides.detailedSpecs ?? {})) {
+    if (v === null) {
+      delete detailedSpecs[k];
+    } else {
+      detailedSpecs[k] = v;
+    }
+    overriddenDetailKeys.push(k);
+  }
+  detailedSpecs['Regulatory Standard'] = variant.name;
+  const cardOverrides = variant.overrides.customCards ?? {};
+  const customCards: CustomCard[] = [];
+  const overriddenCardIds: string[] = [];
+  for (const card of base.customCards) {
+    const patch = cardOverrides[card.id];
+    if (patch === null) {
+      overriddenCardIds.push(card.id);
+      continue;
+    }
+    if (patch && (patch.label !== undefined || patch.value !== undefined)) {
+      customCards.push({
+        ...card,
+        label: patch.label ?? card.label,
+        value: patch.value ?? card.value,
+      });
+      overriddenCardIds.push(card.id);
+    } else {
+      customCards.push({ ...card });
+    }
+  }
+  for (const [id, patch] of Object.entries(cardOverrides)) {
+    if (patch === null) continue;
+    if (!base.customCards.some((c) => c.id === id) && patch.label !== undefined && patch.value !== undefined) {
+      customCards.push({ id, label: patch.label, value: patch.value });
+      overriddenCardIds.push(id);
+    }
+  }
+  const overriddenMainKeys = (Object.keys(variant.overrides.mainSpecs ?? {}) as MainSpecKey[]).filter(
+    (k) => k !== 'standard'
+  );
+  return { id: variant.id, name: variant.name, mainSpecs, detailedSpecs, customCards, overriddenMainKeys, overriddenDetailKeys, overriddenCardIds };
+};
+
+export const getEffectiveVariants = (item: FastenerItem): ResolvedVariant[] => {
+  if (!item.standardVariants || item.standardVariants.length === 0) return [resolveVariant(item)];
+  return item.standardVariants.map((v) => resolveVariant(item, v.id));
+};
+
+// Back-compat: callers that just need display values per standard.
+export const getItemVariants = getEffectiveVariants;
+
+export const getDisplayStandard = (item: FastenerItem): string =>
+  item.standardVariants && item.standardVariants.length > 0
+    ? item.standardVariants[0].name
+    : item.mainSpecs.standard;
+
+export const itemMatchesStandard = (item: FastenerItem, q: string): boolean => {
+  const query = q.toLowerCase();
+  if (item.mainSpecs.standard.toLowerCase().includes(query)) return true;
+  return getEffectiveVariants(item).some(
+    (v) =>
+      v.name.toLowerCase().includes(query) ||
+      v.mainSpecs.standard.toLowerCase().includes(query) ||
+      Object.entries(v.detailedSpecs).some(
+        ([k, val]) => k.toLowerCase().includes(query) || val.toLowerCase().includes(query)
+      ) ||
+      v.customCards.some(
+        (c) => c.label.toLowerCase().includes(query) || c.value.toLowerCase().includes(query)
+      )
+  );
+};
+
+// Keep legacy canonical copies in sync with the effective first variant.
+export const syncLegacy = (item: FastenerItem): FastenerItem => {
+  const first = resolveVariant(item, item.standardVariants?.[0]?.id);
+  return {
+    ...item,
+    mainSpecs: { ...first.mainSpecs },
+    detailedSpecs: { ...first.detailedSpecs },
+    customCards: first.customCards.map((c) => ({ ...c })),
+  };
+};
+
+// Migrate legacy items (single mainSpecs/detailedSpecs or old full-copy
+// variants) into base + overrides. Shared base = values identical across
+// all variants; per-variant diffs become overrides.
+export const ensureSpecModel = (item: FastenerItem): FastenerItem => {
+  const looksNew =
+    (item as { specBase?: unknown }).specBase !== undefined &&
+    Array.isArray(item.standardVariants) &&
+    item.standardVariants.length > 0 &&
+    (item.standardVariants[0] as unknown as Record<string, unknown>).overrides !== undefined;
+  if (looksNew) return syncLegacy(item);
+  // Collect legacy full snapshots per standard name.
+  const snapshots: { name: string; mainSpecs: MainSpecs; detailedSpecs: Record<string, string> }[] = [];
+  const oldVariants = (item.standardVariants ?? []) as unknown as Record<string, unknown>[];
+  if (oldVariants.length > 0 && oldVariants[0].mainSpecs !== undefined) {
+    for (const v of oldVariants as unknown as {
+      name: string;
+      mainSpecs: MainSpecs;
+      detailedSpecs: Record<string, string>;
+    }[]) {
+      snapshots.push({ name: v.name, mainSpecs: { ...v.mainSpecs }, detailedSpecs: { ...v.detailedSpecs } });
+    }
+  } else {
+    snapshots.push({
+      name: item.mainSpecs.standard,
+      mainSpecs: { ...item.mainSpecs },
+      detailedSpecs: { ...item.detailedSpecs },
+    });
+  }
+  const first = snapshots[0];
+  const base: SpecBase = {
+    mainSpecs: { ...first.mainSpecs, standard: first.name },
+    detailedSpecs: { ...first.detailedSpecs },
+    customCards: [...(item.customCards ?? [])],
+  };
+  delete (base.detailedSpecs as Record<string, string>)['Regulatory Standard'];
+  const variants: StandardVariant[] = snapshots.map((snap, idx) => {
+    const overrides: VariantOverrides = {};
+    const mainDiff: Partial<MainSpecs> = {};
+    for (const k of MAIN_SPEC_KEYS) {
+      if (k === 'standard') continue;
+      if (snap.mainSpecs[k] !== base.mainSpecs[k]) mainDiff[k] = snap.mainSpecs[k];
+    }
+    if (Object.keys(mainDiff).length > 0) overrides.mainSpecs = mainDiff;
+    const detailDiff: Record<string, string | null> = {};
+    for (const [k, v] of Object.entries(snap.detailedSpecs)) {
+      if (k === 'Regulatory Standard') continue;
+      if (!(k in base.detailedSpecs)) detailDiff[k] = v;
+      else if (base.detailedSpecs[k] !== v) detailDiff[k] = v;
+    }
+    for (const k of Object.keys(base.detailedSpecs)) {
+      if (k === 'Regulatory Standard') continue;
+      if (!(k in snap.detailedSpecs)) detailDiff[k] = null;
+    }
+    if (Object.keys(detailDiff).length > 0) overrides.detailedSpecs = detailDiff;
+    return {
+      id: `${slugifyStandard(snap.name)}-${item.id.toLowerCase()}`,
+      name: snap.name,
+      overrides: idx === 0 && Object.keys(overrides).length === 0 ? {} : overrides,
+    };
+  });
+  return syncLegacy({ ...item, specBase: base, standardVariants: variants });
+};
+
+let cardSeq = 0;
+export const newCardId = (): string => `custom-${Date.now().toString(36)}-${(cardSeq++).toString(36)}`;
