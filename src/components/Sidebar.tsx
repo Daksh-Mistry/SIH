@@ -264,11 +264,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           maxWidth: '30%',
           minWidth: isCollapsed ? '64px' : '10%',
         }}
-        className={`fixed lg:static inset-y-0 left-0 z-40 bg-white border-r border-slate-200 flex flex-col shrink-0 select-none shadow-xl lg:shadow-none relative ${
+        className={`fixed lg:static inset-y-0 left-0 z-40 bg-white border-r border-slate-200 flex flex-col shrink-0 select-none shadow-xl lg:shadow-none ${
           isResizing ? 'transition-none' : 'transition-[width] duration-150 ease-out'
         }`}
         aria-label="Sidebar navigation"
       >
+        {/* Inner positioning context for the resize strip (aside itself is
+            static on desktop, so it can't anchor absolutely-positioned children) */}
+        <div className="relative h-full flex flex-col min-h-0 flex-1">
         {/* Modern Hairline Divider (Linear / VS Code Style) */}
         <div
           role="separator"
@@ -481,6 +484,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
             );
           })}
+        </div>
         </div>
       </aside>
     </>
