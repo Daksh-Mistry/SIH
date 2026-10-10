@@ -1,6 +1,6 @@
 import React from 'react';
 import { UserRole } from '../types';
-import { User, Building, Shield, ArrowRight } from 'lucide-react';
+import { User, Building, Shield, ArrowRight, Info } from 'lucide-react';
 
 interface RoleSelectorModalProps {
   isOpen: boolean;
@@ -31,6 +31,16 @@ export const RoleSelectorModal: React.FC<RoleSelectorModalProps> = ({
 
         {/* 3 Role Options (Clean & Shortened) */}
         <div className="p-4 sm:p-6 space-y-2.5">
+          {/* Prototype disclaimer for evaluators */}
+          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2.5">
+            <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <p className="text-[11.5px] text-amber-900 leading-relaxed">
+              <span className="font-bold">Prototype preview — prepared for evaluation. </span>
+              This demo runs on static sample data with client-side logic only. Accounts,
+              login and profiles are simulated by the role switcher below, and no backend
+              or database is connected yet.
+            </p>
+          </div>
           {/* Option 1: Company Person */}
           <button
             type="button"
