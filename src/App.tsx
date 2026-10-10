@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { UserRole, FastenerItem, UnreviewedItem } from './types';
+import { UserRole, FastenerItem, UnreviewedItem, IngestionPrefill } from './types';
 import { INITIAL_FASTENERS, UNREVIEWED_ITEMS, COMPANY_APPROVAL_BATCHES, NID_CREATION_REQUESTS } from './data/mockData';
 import { TopBar } from './components/TopBar';
 import { Sidebar } from './components/Sidebar';
@@ -58,7 +58,10 @@ export default function App() {
 
   // Master items repository state
   const [items, setItems] = useState<FastenerItem[]>(INITIAL_FASTENERS);
-  const [selectedDrawerItem, setSelectedDrawerItem] = useState<FastenerItem | null>(null);
+
+  // Ingestion → NID creation handoff (company_admin exports, admin consumes
+  // via the banner in Create New NID; no automatic role switching).
+  const [pendingIngestionPrefill, setPendingIngestionPrefill] = useState<IngestionPrefill | null>(null);  const [selectedDrawerItem, setSelectedDrawerItem] = useState<FastenerItem | null>(null);
   const [drawerMode, setDrawerMode] = useState<'view' | 'edit'>('view');
   const [drawerInitialTab, setDrawerInitialTab] = useState<'specs' | 'inventory' | 'fellow' | 'suppliers'>('specs');
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -192,7 +195,7 @@ export default function App() {
             )}
 
             {currentRole === 'company_admin' && activeTab === 'add_items' && (
-              <AddItemsView />
+              <AddItemsView onExportPrefill={setPendingIngestionPrefill} />
             )}
 
             {currentRole === 'company_admin' && activeTab === 'review_item' && (
@@ -219,7 +222,11 @@ export default function App() {
             )}
 
             {currentRole === 'admin' && activeTab === 'create_nid' && (
-              <CreateNewNIDView onAddNewNIDToCatalog={handleAddNewNIDItem} />
+              <CreateNewNIDView
+                onAddNewNIDToCatalog={handleAddNewNIDItem}
+                ingestionPrefill={pendingIngestionPrefill}
+                onConsumeIngestionPrefill={() => setPendingIngestionPrefill(null)}
+              />
             )}
           </div>
         </main>

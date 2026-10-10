@@ -219,7 +219,7 @@ export const SpecsTab: React.FC<SpecsTabProps> = ({
           )}
         </div>
 
-        {showThread && (
+        {showThread && active.mainSpecs.thread.trim() !== '' && (
           <div className="p-3 bg-white rounded-xl border border-slate-200">
             <span className="text-[10.5px] uppercase font-mono text-slate-400 block mb-1">
               Thread Pitch & Size
@@ -230,6 +230,9 @@ export const SpecsTab: React.FC<SpecsTabProps> = ({
 
         {MAIN_CARDS.map(({ key, label, mono }) => {
           const shared = !active.overriddenMainKeys.includes(key);
+          const value = active.mainSpecs[key] ?? '';
+          // Non-fixed core cards: hide empties in read-only; clearable in edit mode.
+          if (!editable && value.trim() === '') return null;
           return (
             <div key={key} className="p-3 bg-white rounded-xl border border-slate-200">
               <span className="text-[10.5px] uppercase font-mono text-slate-400 flex items-center justify-between gap-1 mb-1">
@@ -243,23 +246,40 @@ export const SpecsTab: React.FC<SpecsTabProps> = ({
                 )}
               </span>
               {editable ? (
-                <input
-                  type="text"
-                  value={active.mainSpecs[key]}
-                  onChange={(e) =>
-                    updateDraft((p) =>
-                      shared
-                        ? setBaseMainSpec(p, key, e.target.value)
-                        : setActiveMainSpec(p, active.id, key, e.target.value)
-                    )
-                  }
-                  className={`w-full px-2 py-1 text-xs border border-blue-300 rounded text-slate-900 bg-white ${
-                    mono ? 'font-mono font-bold' : 'font-medium'
-                  }`}
-                />
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={value}
+                    onChange={(e) =>
+                      updateDraft((p) =>
+                        shared
+                          ? setBaseMainSpec(p, key, e.target.value)
+                          : setActiveMainSpec(p, active.id, key, e.target.value)
+                      )
+                    }
+                    placeholder="—"
+                    className={`flex-1 min-w-0 px-2 py-1 text-xs border border-blue-300 rounded text-slate-900 bg-white ${
+                      mono ? 'font-mono font-bold' : 'font-medium'
+                    }`}
+                  />
+                  {value.trim() !== '' && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateDraft((p) =>
+                          shared ? setBaseMainSpec(p, key, '') : setActiveMainSpec(p, active.id, key, '')
+                        )
+                      }
+                      className="p-1 text-slate-300 hover:text-red-600 transition-colors shrink-0"
+                      title={`Remove ${label} card`}
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               ) : (
                 <span className={`text-slate-900 text-xs ${mono ? 'font-mono font-bold' : 'font-medium'}`}>
-                  {active.mainSpecs[key]}
+                  {value}
                 </span>
               )}
             </div>
@@ -372,17 +392,22 @@ export const SpecsTab: React.FC<SpecsTabProps> = ({
             Fastener Category Family
           </span>
           {editable ? (
-            <select
-              value={draft.category}
-              onChange={(e) => onEditCategory(e.target.value as FastenerItem['category'])}
-              className="w-full px-2 py-1 text-xs border border-blue-300 rounded font-medium text-slate-900 bg-white"
-            >
-              <option value="Bolts">Bolts</option>
-              <option value="Nuts">Nuts</option>
-              <option value="Screws">Screws</option>
-              <option value="Washers">Washers</option>
-              <option value="Pins">Pins</option>
-            </select>
+            <>
+              <input
+                value={draft.category}
+                onChange={(e) => onEditCategory(e.target.value as FastenerItem['category'])}
+                list="nid-category-options"
+                placeholder="e.g. Bolts"
+                className="w-full px-2 py-1 text-xs border border-blue-300 rounded font-medium text-slate-900 bg-white"
+              />
+              <datalist id="nid-category-options">
+                <option value="Bolts" />
+                <option value="Nuts" />
+                <option value="Screws" />
+                <option value="Washers" />
+                <option value="Pins" />
+              </datalist>
+            </>
           ) : (
             <span className="font-semibold text-slate-900 text-xs">{draft.category}</span>
           )}

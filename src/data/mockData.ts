@@ -1282,6 +1282,23 @@ export const NID_CREATION_REQUESTS: NIDCreationRequest[] = [
       finish: 'Anodized Type II with Molykote solid lubricant',
       tensile: '1,150 MPa Rm',
     },
+    standards: [
+      'BHEL Proprietary Aero/Thermal Specification (DIN 939 adaptation)',
+      'IS 1367 Part 3',
+    ],
+    detailedSpecs: {
+      'Nominal Thread Diameter': '12.0 mm',
+      'Overall Length under Shank': '80.0 mm',
+      'Central Sensor Bore': '3.5 mm through-bore for fiber-optic routing',
+      'Hardness': 'Rockwell C 36 - 41',
+      'Max Operating Temp': '400°C (752°F)',
+    },
+    customCards: [
+      { label: 'Fatigue Life', value: '10⁷ cycles @ 420 MPa' },
+      { label: 'Sensor Routing', value: 'Fiber-optic compatible bore' },
+    ],
+    detailedDescription:
+      'Hollow titanium flange stud for turbine cowl vibration-dampening assembly with central 3.5mm bore for fiber-optic sensor routing. Dual-pitch M12 thread, anodized Type II with Molykote solid lubricant.',
     reasonForNewNID: 'Turbine cowl vibration dampening assembly requires central hollow drilling (3.5mm bore) for fiber-optic sensor routing. No existing standard NID supports dual-pitch hollow titanium stud.',
     urgency: 'Critical',
     submittedDate: '2026-10-02',
@@ -1302,6 +1319,16 @@ export const NID_CREATION_REQUESTS: NIDCreationRequest[] = [
       finish: 'Natural Clean Bright',
       tensile: '165,000 PSI (1,138 MPa)',
     },
+    standards: ['ASME B18.3 Anti-Explosive Non-Sparking Gas Standard'],
+    detailedSpecs: {
+      'Thread Size': '3/8-16 UNC',
+      'Overall Length': '1-1/2" (38.1 mm)',
+      'Drive Type': 'Hex Socket 3/16"',
+      'Magnetic Permeability': '< 1.002 (non-magnetic)',
+    },
+    customCards: [{ label: 'Spark Safety', value: 'Zero spark on impact, EX rated' }],
+    detailedDescription:
+      'Non-sparking, non-magnetic beryllium copper socket screw for methane-clathrate deepwater survey robot arms operating inside potentially explosive volatile gas envelopes.',
     reasonForNewNID: 'Required for methane clathrate deepwater survey robot arms inside potentially explosive volatile gas envelopes. Non-magnetic and zero spark on impact.',
     urgency: 'Urgent',
     submittedDate: '2026-10-01',
@@ -1322,6 +1349,16 @@ export const NID_CREATION_REQUESTS: NIDCreationRequest[] = [
       finish: 'Zinc Nickel Alloy Plating 1000hr SST',
       tensile: '980 MPa',
     },
+    standards: ['ISO 13918 Clinch Standard', 'ISO 13918 Arc Stud'],
+    detailedSpecs: {
+      'Thread Size': 'M5 x 0.8mm ISO Metric',
+      'Shank Length': '20.0 mm',
+      'Sheet Range': '1.5 mm aluminum, no pre-drilled hole',
+      'Salt Spray Rating': '1000 Hours Red Rust Free',
+    },
+    customCards: [{ label: 'Installation', value: 'Robot press-in, self-piercing' }],
+    detailedDescription:
+      'Self-piercing clinch stud for lightweight battery-tray enclosure automation; robot press-in installation into 1.5mm aluminum sheet without pre-drilled holes.',
     reasonForNewNID: 'Lightweight battery tray enclosure automation cell needs automated robot press-in installation into 1.5mm aluminum sheet without pre-drilled holes.',
     urgency: 'Standard',
     submittedDate: '2026-09-28',

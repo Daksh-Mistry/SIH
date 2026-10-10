@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
-import { DatasetColumn } from '../../types';
+import { DatasetColumn, IngestionPrefill, IngestionPrefillAttr } from '../../types';
 import { DATASET_COLUMNS } from '../../data/mockData';
 import {
   FileSpreadsheet,
@@ -56,7 +56,9 @@ const INITIAL_MAPPINGS: IngestionMappingState = {
   ],
 };
 
-export const AddItemsView: React.FC = () => {
+export const AddItemsView: React.FC<{ onExportPrefill?: (payload: IngestionPrefill) => void }> = ({
+  onExportPrefill,
+}) => {
   const [step, setStep] = useState<1 | 2>(1);
   const [selectedDatasetName, setSelectedDatasetName] = useState<string>('Fasteners_Vendor_Batch_2026.csv');
   const [columns] = useState<DatasetColumn[]>(DATASET_COLUMNS);
@@ -104,6 +106,15 @@ export const AddItemsView: React.FC = () => {
 
   const getColumnObj = (id: string) => {
     return columns.find((c) => c.id === id);
+  };
+
+  const toPrefillAttr = (m: MappedAttr): IngestionPrefillAttr => {
+    const col = getColumnObj(m.colId);
+    return {
+      colId: m.colId,
+      label: m.customLabel,
+      sampleValue: col ? String(col.sampleValues[0] ?? '') : '',
+    };
   };
 
   // Check if a column is currently mapped anywhere
@@ -379,7 +390,27 @@ export const AddItemsView: React.FC = () => {
       showToast('Please map at least one column for Technical Attributes.');
       return;
     }
-    showToast('Exported successfully.');
+    // Hand the mapped schema to NID creation (admin picks it up from the banner there).
+    if (onExportPrefill) {
+      const companyCol = getColumnObj(mappings.companyCode);
+      onExportPrefill({
+        datasetSource: selectedDatasetName,
+        exportedAt: new Date().toISOString(),
+        companyCode: companyCol
+          ? {
+              colId: companyCol.id,
+              label: getColumnName(companyCol.id),
+              sampleValue: String(companyCol.sampleValues[0] ?? ''),
+            }
+          : null,
+        information: mappings.information.map(toPrefillAttr),
+        technical: mappings.technicalAttributes.map(toPrefillAttr),
+        inventory: mappings.inventoryInfo.map(toPrefillAttr),
+      });
+      showToast('Exported successfully. Prefill ready for NID creation.');
+    } else {
+      showToast('Exported successfully.');
+    }
     setStep(1);
   };
 

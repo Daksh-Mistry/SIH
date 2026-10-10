@@ -88,7 +88,8 @@ export interface ResolvedVariant {
 export interface FastenerItem {
   id: string; // e.g. NID-40-14-01-89001 (Segment-Family-Class-Item)
   name: string;
-  category: 'Bolts' | 'Nuts' | 'Screws' | 'Washers' | 'Pins';
+  // Built-in families + admin-defined custom categories (see Create New NID).
+  category: 'Bolts' | 'Nuts' | 'Screws' | 'Washers' | 'Pins' | (string & {});
   companyCode?: string;
   shortDescription: string;
   detailedDescription: string;
@@ -134,6 +135,25 @@ export interface DatasetColumn {
     extractionPipeline: string;
     dataClass: string;
   };
+}
+
+/** One ingestion-mapped column handed to NID creation as prefill. */
+export interface IngestionPrefillAttr {
+  colId: string;
+  /** Renamed label from the ingestion form. */
+  label: string;
+  /** First sample value of the source column (editable default). */
+  sampleValue: string;
+}
+
+/** Export payload from the company-admin ingestion form to NID creation. */
+export interface IngestionPrefill {
+  datasetSource: string;
+  exportedAt: string;
+  companyCode: IngestionPrefillAttr | null;
+  information: IngestionPrefillAttr[];
+  technical: IngestionPrefillAttr[];
+  inventory: IngestionPrefillAttr[];
 }
 
 export interface CandidateItemCard {
@@ -207,6 +227,14 @@ export interface NIDCreationRequest {
     finish: string;
     tensile: string;
   };
+  /** Extra detail rows (Item Card "Technical Standard Attributes" table). */
+  detailedSpecs?: Record<string, string>;
+  /** Extra label/value cards (Item Card core custom cards). */
+  customCards?: { label: string; value: string }[];
+  /** All applicable standards; first is the base. Defaults to [proposedSpecs.standard]. */
+  standards?: string[];
+  /** Requestor's engineering summary; AI-fills the creation form's summary field. */
+  detailedDescription?: string;
   reasonForNewNID: string;
   urgency: 'Standard' | 'Urgent' | 'Critical';
   submittedDate: string;
